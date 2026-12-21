@@ -28,6 +28,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { appendInquiriesToSpreadsheet } from './lib/googleSheets';
 import { sendInquiryEmail } from './lib/gmail';
 import ToastContainer from './components/ToastContainer';
+import WhatsAppFab from './components/WhatsAppFab';
 
 export const ADMIN_EMAILS = [
   'salafimubashirlone@gmail.com',
@@ -240,18 +241,20 @@ export default function App() {
 
   // Sync with Firestore in Real-time if admin is logged in
   useEffect(() => {
+    let isMounted = true;
+    let isAdminSession = false;
     let unsubscribeSnap = null;
     let unsubscribeSupabase = null;
     const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
       setCurrentUser(user);
       if (user && ADMIN_EMAILS.includes(user.email)) {
-        console.log('[App] Admin verified. Initializing Firestore + Supabase real-time listener.');
-
-        // Fetch and merge Supabase inquiries initially
-        syncWithSupabase();
-
-        // Subscribe to real-time additions/updates in Supabase via Postgres Replication
-        unsubscribeSupabase = subscribeToSupabaseRealtime();
+        isAdminSession = true;
+        // Fetch and merge Supabase inquiries initially; open realtime channel only if reachable
+        syncWithSupabase().then(() => {
+          if (isMounted && isAdminSession && !unsubscribeSupabase) {
+            unsubscribeSupabase = subscribeToSupabaseRealtime();
+          }
+        });
 
         unsubscribeSnap = subscribeToFirestoreInquiries((liveInquiries) => {
           // Detect and alert on new real-time inquiries/leads
@@ -286,6 +289,7 @@ export default function App() {
           console.error('[App] Firestore snapshot error:', err);
         });
       } else {
+        isAdminSession = false;
         // Reset ref on signout
         prevInquiryIdsRef.current = null;
         // If logged out, reload from local storage to revert to personal cached inquiries
@@ -312,6 +316,8 @@ export default function App() {
     });
 
     return () => {
+      isMounted = false;
+      isAdminSession = false;
       unsubscribeAuth();
       if (unsubscribeSnap) {
         unsubscribeSnap();
@@ -336,20 +342,20 @@ export default function App() {
   const handleAddInquiry = async (newInq) => {
     const formattedInq = {
       ...newInq,
-      id: `inq-${Date.now()}`,
-      date: new Date().toLocaleDateString('en-IN', {
+      id: newInq.id || `inq-${Date.now()}`,
+      date: newInq.date || new Date().toLocaleDateString('en-IN', {
         day: '2-digit',
         month: 'short',
         year: 'numeric',
         hour: '2-digit',
         minute: '2-digit'
       }),
-      syncedToSheets: false,
+      syncedToSheets: Boolean(newInq.syncedToSheets),
       syncedToDatabase: true
     };
 
     console.log('[App] Storing lead in local storage for ID:', formattedInq.id);
-    const updated = [formattedInq, ...inquiries];
+    const updated = [formattedInq, ...inquiries.filter((item) => item.id !== formattedInq.id)];
     saveInquiriesToStorage(updated);
 
     // 1. FUTURE FIRESTORE INTEGRATION HOOK
@@ -486,12 +492,11 @@ export default function App() {
     const filtered = inquiries.filter(i => i.id !== id);
     saveInquiriesToStorage(filtered);
 
-    // Sync deletion to Supabase
+    // Sync deletion to Supabase (non-blocking if offline)
     try {
       await deleteInquiryFromSupabase(id);
-      console.log('[Sync Engine] Deleted inquiry from Supabase:', id);
     } catch (err) {
-      console.error('[Sync Engine] Failed to delete from Supabase:', err);
+      console.warn('[Sync Engine] Supabase delete skipped:', err);
     }
 
     addToast(
@@ -536,69 +541,84 @@ export default function App() {
 
   if (activeWebsite === 'gold') {
     return (
-      <GoldWebsite 
-        onBackToParent={() => {
-          setActiveWebsite('sgc');
-          window.scrollTo(0, 0);
-        }}
-        onSubmitInquiry={handleAddInquiry}
-      />
+      <>
+        <GoldWebsite 
+          onBackToParent={() => {
+            setActiveWebsite('sgc');
+            window.scrollTo(0, 0);
+          }}
+          onSubmitInquiry={handleAddInquiry}
+        />
+        <WhatsAppFab stackAboveQuote />
+      </>
     );
   }
 
   if (activeWebsite === 'catering') {
     return (
-      <CateringWebsite 
-        onBackToParent={() => {
-          setActiveWebsite('sgc');
-          window.scrollTo(0, 0);
-        }}
-        onSubmitInquiry={handleAddInquiry}
-      />
+      <>
+        <CateringWebsite 
+          onBackToParent={() => {
+            setActiveWebsite('sgc');
+            window.scrollTo(0, 0);
+          }}
+          onSubmitInquiry={handleAddInquiry}
+        />
+        <WhatsAppFab />
+      </>
     );
   }
 
   if (activeWebsite === 'real_estate') {
     return (
-      <RealEstateWebsite 
-        onBackToParent={() => {
-          setActiveWebsite('sgc');
-          window.scrollTo(0, 0);
-        }}
-        onSubmitInquiry={handleAddInquiry}
-      />
+      <>
+        <RealEstateWebsite 
+          onBackToParent={() => {
+            setActiveWebsite('sgc');
+            window.scrollTo(0, 0);
+          }}
+          onSubmitInquiry={handleAddInquiry}
+        />
+        <WhatsAppFab />
+      </>
     );
   }
 
   if (activeWebsite === 'about') {
     return (
-      <AboutPage 
-        onBackToParent={() => {
-          setActiveWebsite('sgc');
-          window.scrollTo(0, 0);
-        }}
-        onOpenInquiries={() => setIsInboxOpen(true)}
-        inquiriesCount={inquiries.length}
-        onOpenAdminDashboard={() => setIsAdminDashboardOpen(true)}
-        onSubmitInquiry={handleAddInquiry}
-      />
+      <>
+        <AboutPage 
+          onBackToParent={() => {
+            setActiveWebsite('sgc');
+            window.scrollTo(0, 0);
+          }}
+          onOpenInquiries={() => setIsInboxOpen(true)}
+          inquiriesCount={inquiries.length}
+          onOpenAdminDashboard={() => setIsAdminDashboardOpen(true)}
+          onSubmitInquiry={handleAddInquiry}
+        />
+        <WhatsAppFab />
+      </>
     );
   }
 
   if (activeWebsite === 'knowledge_center') {
     return (
-      <KnowledgeCenter 
-        onBackToParent={() => {
-          setActiveWebsite('sgc');
-          window.scrollTo(0, 0);
-        }}
-        onSubmitInquiry={handleAddInquiry}
-      />
+      <>
+        <KnowledgeCenter 
+          onBackToParent={() => {
+            setActiveWebsite('sgc');
+            window.scrollTo(0, 0);
+          }}
+          onSubmitInquiry={handleAddInquiry}
+        />
+        <WhatsAppFab />
+      </>
     );
   }
 
   return (
-    <div className="relative min-h-screen bg-[#060608] font-sans antialiased text-[#f3f4f6]">
+    <div className="relative min-h-screen bg-[#FAF7F2] dark:bg-[#060608] font-sans antialiased text-stone-900 dark:text-[#f3f4f6] transition-colors duration-200">
       
       {/* Primary Sticky Header */}
       <Navbar 
@@ -702,6 +722,9 @@ export default function App() {
           onUpdateInquiries={saveInquiriesToStorage}
         />
       )}
+
+      {/* Floating WhatsApp Direct Inquiry Button */}
+      {!isAdminDashboardOpen && <WhatsAppFab />}
 
       {/* Modern Fixed Toast notifications banner container overlay */}
       <ToastContainer toasts={toasts} removeToast={removeToast} />

@@ -3,7 +3,40 @@ import { createClient } from '@supabase/supabase-js';
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://lbqetridworfclomkoph.supabase.co';
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_Srd-jlUUD_U_Ta_UOhJF_Q_m7jpvnoh';
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: {
+    persistSession: false,
+    autoRefreshToken: false
+  }
+});
+
+// Circuit-breaker state so unreachable/paused Supabase projects fall back cleanly to local storage
+let supabaseAvailable = true;
+
+export function isSupabaseAvailable() {
+  return supabaseAvailable;
+}
+
+function isNetworkFailure(err) {
+  const msg = String(err?.message || err || '').toLowerCase();
+  return (
+    msg.includes('networkerror') ||
+    msg.includes('failed to fetch') ||
+    msg.includes('load failed') ||
+    msg.includes('network request failed') ||
+    msg.includes('err_name_not_resolved') ||
+    msg.includes('abort')
+  );
+}
+
+function handleSupabaseError(operation, err) {
+  if (isNetworkFailure(err)) {
+    supabaseAvailable = false;
+    console.warn(`[Supabase SDK] Cloud endpoint unreachable during ${operation}; continuing with local storage & Google Sheets sync.`);
+  } else {
+    console.warn(`[Supabase SDK] ${operation} skipped:`, err?.message || err);
+  }
+}
 
 // Helper to map DB snake_case structure to client camelCase
 export function mapFromSupabase(row) {
@@ -43,9 +76,10 @@ export function mapToSupabase(data) {
 }
 
 /**
- * Fetch all inquiries from Supabase
+ * Fetch all inquiries from Supabase (returns null when unreachable so caller keeps local cache)
  */
 export async function fetchSupabaseInquiries() {
+  if (!supabaseAvailable) return null;
   try {
     const { data, error } = await supabase
       .from('inquiries')
@@ -53,13 +87,14 @@ export async function fetchSupabaseInquiries() {
       .order('created_at', { ascending: false });
 
     if (error) {
-      console.error('[Supabase SDK] Fetch error:', error);
-      return [];
+      handleSupabaseError('fetch', error);
+      return null;
     }
+    supabaseAvailable = true;
     return (data || []).map(mapFromSupabase);
   } catch (err) {
-    console.error('[Supabase SDK] Catch fetch error:', err);
-    return [];
+    handleSupabaseError('fetch', err);
+    return null;
   }
 }
 
@@ -67,6 +102,7 @@ export async function fetchSupabaseInquiries() {
  * Save a new inquiry to Supabase
  */
 export async function saveInquiryToSupabase(inquiryData) {
+  if (!supabaseAvailable) return null;
   try {
     const dbPayload = mapToSupabase({
       ...inquiryData,
@@ -74,19 +110,20 @@ export async function saveInquiryToSupabase(inquiryData) {
       adminNotes: inquiryData.adminNotes || '',
       syncedToDatabase: true
     });
-    
+
     const { data, error } = await supabase
       .from('inquiries')
       .insert([dbPayload])
       .select();
 
     if (error) {
-      console.error('[Supabase SDK] Insert error:', error);
+      handleSupabaseError('insert', error);
       return null;
     }
+    supabaseAvailable = true;
     return data && data[0] ? mapFromSupabase(data[0]) : null;
   } catch (err) {
-    console.error('[Supabase SDK] Catch insert error:', err);
+    handleSupabaseError('insert', err);
     return null;
   }
 }
@@ -95,21 +132,23 @@ export async function saveInquiryToSupabase(inquiryData) {
  * Update an inquiry's status, adminNotes or other fields
  */
 export async function updateInquiryInSupabase(id, updatedFields) {
+  if (!supabaseAvailable) return false;
   try {
     const dbPayload = mapToSupabase(updatedFields);
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from('inquiries')
       .update(dbPayload)
       .eq('id', id)
       .select();
 
     if (error) {
-      console.error('[Supabase SDK] Update error:', error);
+      handleSupabaseError('update', error);
       return false;
     }
+    supabaseAvailable = true;
     return true;
   } catch (err) {
-    console.error('[Supabase SDK] Catch update error:', err);
+    handleSupabaseError('update', err);
     return false;
   }
 }
@@ -118,6 +157,7 @@ export async function updateInquiryInSupabase(id, updatedFields) {
  * Delete an inquiry from Supabase
  */
 export async function deleteInquiryFromSupabase(id) {
+  if (!supabaseAvailable) return false;
   try {
     const { error } = await supabase
       .from('inquiries')
@@ -125,12 +165,13 @@ export async function deleteInquiryFromSupabase(id) {
       .eq('id', id);
 
     if (error) {
-      console.error('[Supabase SDK] Delete error:', error);
+      handleSupabaseError('delete', error);
       return false;
     }
+    supabaseAvailable = true;
     return true;
   } catch (err) {
-    console.error('[Supabase SDK] Catch delete error:', err);
+    handleSupabaseError('delete', err);
     return false;
   }
 }

@@ -12,6 +12,7 @@ import sgcLogo from '../assets/images/sgc_logo_uploaded.png';
 import { GOLD_RATES } from '../data';
 import { useLiveGoldRates } from '../services/goldRateService';
 import GoldLeadModal from './GoldLeadModal';
+import ThemeToggle from './ThemeToggle';
 
 export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
   // Lead Generation Modal State - Opens automatically first when someone opens the site/page
@@ -423,16 +424,16 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
   ];
 
   return (
-    <div className="min-h-screen bg-[#060608] text-gray-100 flex flex-col justify-between selection:bg-yellow-500/20 selection:text-yellow-400 font-sans">
+    <div className="min-h-screen bg-[#FAF7F2] dark:bg-[#060608] text-stone-900 dark:text-gray-100 flex flex-col justify-between selection:bg-amber-500/20 selection:text-amber-900 dark:selection:bg-yellow-500/20 dark:selection:text-yellow-400 font-sans transition-colors duration-300">
       
       {/* 1. STICKY SUB-BRAND HEADER */}
-      <header className="sticky top-0 z-40 bg-[#060608]/95 backdrop-blur-md border-b border-yellow-500/10 py-3 sm:py-4 shadow-xl">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
+      <header className="sticky top-0 z-40 bg-[#FAF7F2]/95 dark:bg-[#060608]/95 backdrop-blur-md border-b border-stone-200 dark:border-yellow-500/10 py-3 sm:py-4 shadow-sm dark:shadow-xl transition-colors duration-300">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2">
           
           <div className="flex items-center gap-3">
             <button
               onClick={onBackToParent}
-              className="flex items-center gap-1.5 bg-yellow-500/10 hover:bg-yellow-500 hover:text-black text-yellow-500 px-3 py-1.5 rounded transition-all text-[11px] font-bold group cursor-pointer border border-yellow-500/20"
+              className="flex items-center gap-1.5 bg-amber-500/10 hover:bg-amber-600 hover:text-white dark:bg-yellow-500/10 dark:hover:bg-yellow-500 dark:hover:text-black text-amber-800 dark:text-yellow-500 px-3 py-1.5 rounded transition-all text-[11px] font-bold group cursor-pointer border border-amber-600/25 dark:border-yellow-500/20"
               id="gold-back-to-group"
             >
               <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
@@ -448,33 +449,35 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
             </div>
             <div>
               <div className="flex items-center gap-1 leading-none">
-                <span className="font-serif font-black text-sm tracking-wide text-yellow-500">SGC GOLD BUYERS</span>
+                <span className="font-serif font-black text-sm tracking-wide text-amber-800 dark:text-yellow-500">SGC GOLD BUYERS</span>
               </div>
-              <span className="text-[8px] text-gray-400 font-sans tracking-[0.18em] leading-none uppercase block mt-0.5">Pledge Release &amp; Spot Cash Desk</span>
+              <span className="text-[8px] text-stone-500 dark:text-gray-400 font-sans tracking-[0.18em] leading-none uppercase block mt-0.5">Pledge Release &amp; Spot Cash Desk</span>
             </div>
           </div>
 
-          <div className="hidden lg:flex items-center space-x-6 text-[10px] font-bold tracking-[0.15em] text-gray-300">
-            <a href="#release-guide" onClick={scrollToInfo} className="hover:text-yellow-500 transition-colors uppercase cursor-pointer no-underline">PLEDGE RELEASE GUIDE</a>
-            <a href="#instant-quote" onClick={scrollToCalculator} className="hover:text-yellow-500 transition-colors uppercase cursor-pointer no-underline">LIVE SURPLUS CALCULATOR</a>
-            <a href="#book-slot" onClick={scrollToContact} className="hover:text-yellow-500 transition-colors uppercase cursor-pointer no-underline">BOOK SLOT</a>
+          <div className="hidden lg:flex items-center space-x-6 text-[10px] font-bold tracking-[0.15em] text-stone-700 dark:text-gray-300">
+            <a href="#release-guide" onClick={scrollToInfo} className="hover:text-amber-700 dark:hover:text-yellow-500 transition-colors uppercase cursor-pointer no-underline">PLEDGE RELEASE GUIDE</a>
+            <a href="#instant-quote" onClick={scrollToCalculator} className="hover:text-amber-700 dark:hover:text-yellow-500 transition-colors uppercase cursor-pointer no-underline">LIVE SURPLUS CALCULATOR</a>
+            <a href="#book-slot" onClick={scrollToContact} className="hover:text-amber-700 dark:hover:text-yellow-500 transition-colors uppercase cursor-pointer no-underline">BOOK SLOT</a>
             
             <button
               onClick={handleCopyLandingUrl}
-              className="flex items-center gap-1.5 bg-yellow-500/10 hover:bg-yellow-500 hover:text-black px-2.5 py-1.5 rounded transition-all text-[9px] font-mono tracking-normal border border-yellow-500/20 cursor-pointer font-bold"
+              className="flex items-center gap-1.5 bg-amber-500/10 hover:bg-amber-600 hover:text-white dark:bg-yellow-500/10 dark:hover:bg-yellow-500 dark:hover:text-black text-amber-900 dark:text-gray-200 px-2.5 py-1.5 rounded transition-all text-[9px] font-mono tracking-normal border border-amber-600/25 dark:border-yellow-500/20 cursor-pointer font-bold"
               title="Click to copy direct bookmarkable landing page URL"
               id="gold-copy-header-link"
             >
               <span>URL: /SGC Gold</span>
               {copied ? (
-                <span className="text-emerald-400 font-bold ml-1">✓ COPIED</span>
+                <span className="text-emerald-700 dark:text-emerald-400 font-bold ml-1">✓ COPIED</span>
               ) : (
-                <span className="text-yellow-500 ml-1">📋</span>
+                <span className="text-amber-700 dark:text-yellow-500 ml-1">📋</span>
               )}
             </button>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <ThemeToggle variant="gold" />
+
             <a
               href="#instant-quote"
               id="get-instant-quote"
@@ -495,7 +498,7 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
                 setIsLeadModalOpen(true);
                 calculatorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
               }}
-              className="gtm-instant-quote-link gtm-track-quote bg-gradient-to-r from-yellow-500 to-amber-500 hover:from-yellow-400 hover:to-amber-400 text-black px-3 py-2 rounded font-bold text-xs tracking-wider uppercase transition-all shadow-[0_2px_15px_rgba(234,179,8,0.3)] flex items-center gap-1.5 border border-yellow-300/40 cursor-pointer no-underline"
+              className="gtm-instant-quote-link gtm-track-quote bg-gradient-to-r from-yellow-500 to-amber-500 hover:from-yellow-400 hover:to-amber-400 text-stone-950 px-3 py-2 rounded font-bold text-xs tracking-wider uppercase transition-all shadow-[0_2px_15px_rgba(217,119,6,0.28)] flex items-center gap-1.5 border border-amber-400/50 cursor-pointer no-underline"
             >
               <Sparkles className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden sm:inline">GET INSTANT QUOTE</span>
@@ -504,7 +507,7 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
 
             <a
               href="tel:9186376081"
-              className="text-xs bg-[#111322] hover:bg-yellow-500/10 text-yellow-500 hover:text-yellow-400 px-3 py-2 rounded font-bold tracking-wider transition-all flex items-center gap-1.5 border border-yellow-500/30"
+              className="text-xs bg-white dark:bg-[#111322] hover:bg-amber-50 dark:hover:bg-yellow-500/10 text-amber-800 dark:text-yellow-500 hover:text-amber-900 dark:hover:text-yellow-400 px-3 py-2 rounded font-bold tracking-wider transition-all flex items-center gap-1.5 border border-stone-300 dark:border-yellow-500/30 shadow-xs dark:shadow-none"
               id="gold-call-support"
             >
               <Phone className="w-3.5 h-3.5" />
@@ -516,57 +519,57 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
       </header>
 
       {/* 2. PREMIUM HERO BLOCK */}
-      <section className="relative pt-12 pb-20 overflow-hidden bg-gradient-to-b from-[#060608] via-[#0b0c12] to-[#060608]">
+      <section className="relative pt-12 pb-20 overflow-hidden bg-gradient-to-b from-[#FAF7F2] via-[#F3EDE2] to-[#FAF7F2] dark:from-[#060608] dark:via-[#0b0c12] dark:to-[#060608] transition-colors duration-300">
         {/* Soft gold backdrop glowing spot */}
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[500px] h-[500px] bg-yellow-500/[0.03] rounded-full filter blur-[120px] pointer-events-none"></div>
+        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[500px] h-[500px] bg-amber-400/[0.08] dark:bg-yellow-500/[0.03] rounded-full filter blur-[120px] pointer-events-none"></div>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           
           <div className="lg:col-span-7 space-y-6 text-left">
             <div className="flex flex-wrap gap-2.5 items-center">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded border border-yellow-500/20 bg-yellow-500/5 text-[9px] font-bold tracking-[0.15em] text-yellow-500 uppercase">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded border border-amber-600/25 dark:border-yellow-500/20 bg-amber-500/10 dark:bg-yellow-500/5 text-[9px] font-bold tracking-[0.15em] text-amber-800 dark:text-yellow-500 uppercase">
                 🏆 ISO 9001:2015 CERTIFIED TRUSTED GOLD LIQUIDATION AGENTS
               </div>
               <button
                 onClick={handleCopyLandingUrl}
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded border border-yellow-500/30 bg-yellow-500/10 hover:bg-yellow-500/20 text-[9px] sm:text-[10px] font-mono text-yellow-500 transition-all cursor-pointer font-semibold shadow-sm hover:border-yellow-500"
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded border border-amber-600/30 dark:border-yellow-500/30 bg-white dark:bg-yellow-500/10 hover:bg-amber-50 dark:hover:bg-yellow-500/20 text-[9px] sm:text-[10px] font-mono text-amber-800 dark:text-yellow-500 transition-all cursor-pointer font-semibold shadow-xs hover:border-amber-600 dark:hover:border-yellow-500"
                 title="Click to copy direct bookmarkable landing page URL to your clipboard"
                 id="gold-hero-copy-url"
               >
                 <span>🔗 DIRECT LINK: /SGC Gold</span>
                 {copied ? (
-                  <span className="text-emerald-400 font-sans font-bold">✓ COPIED</span>
+                  <span className="text-emerald-700 dark:text-emerald-400 font-sans font-bold">✓ COPIED</span>
                 ) : (
-                  <span className="text-gray-400 font-sans">📋 COPY</span>
+                  <span className="text-stone-500 dark:text-gray-400 font-sans">📋 COPY</span>
                 )}
               </button>
             </div>
 
-            <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-black text-white leading-tight">
+            <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-black text-stone-900 dark:text-white leading-tight">
               Best Price For Your Gold — <br />
-              <span className="text-yellow-500 italic font-medium">Settle &amp; Release Pledged Gold Loans Instantly</span>
+              <span className="text-amber-700 dark:text-yellow-500 italic font-medium">Settle &amp; Release Pledged Gold Loans Instantly</span>
             </h1>
 
-            <p className="text-sm sm:text-base text-gray-300 leading-relaxed font-light">
-              Are you paying heavy compound interest rates on your mortgaged gold? Don't lose your family heirloom ornaments to auction foreclosures. <strong>SGC Gold</strong> is Chandigarh &amp; Srinagar's most trusted gold buyer and gold loan settlement expert. We clear your outstanding gold loan at Muthoot Finance, Manappuram, IIFL or commercial banks in Chandigarh, Mohali, Panchkula, Zirakpur &amp; Srinagar, recover your ornaments, assay them via computerized German spectrometer, and pay you the remaining cash surplus instantly.
+            <p className="text-sm sm:text-base text-stone-700 dark:text-gray-300 leading-relaxed font-normal dark:font-light">
+              Are you paying heavy compound interest rates on your mortgaged gold? Don't lose your family heirloom ornaments to auction foreclosures. <strong className="text-stone-900 dark:text-white font-semibold">SGC Gold</strong> is Chandigarh &amp; Srinagar's most trusted gold buyer and gold loan settlement expert. We clear your outstanding gold loan at Muthoot Finance, Manappuram, IIFL or commercial banks in Chandigarh, Mohali, Panchkula, Zirakpur &amp; Srinagar, recover your ornaments, assay them via computerized German spectrometer, and pay you the remaining cash surplus instantly.
             </p>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-4 border-y border-yellow-500/10">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-4 border-y border-stone-300/80 dark:border-yellow-500/10">
               <div className="space-y-1">
-                <span className="font-serif text-lg sm:text-xl font-bold text-yellow-500 block">100% Zero</span>
-                <span className="text-[9px] text-gray-400 uppercase tracking-widest font-sans font-light">Melting Weight Loss</span>
+                <span className="font-serif text-lg sm:text-xl font-bold text-amber-800 dark:text-yellow-500 block">100% Zero</span>
+                <span className="text-[9px] text-stone-600 dark:text-gray-400 uppercase tracking-widest font-sans font-medium dark:font-light">Melting Weight Loss</span>
               </div>
-              <div className="space-y-1 border-l border-yellow-500/10 pl-4">
-                <span className="font-serif text-lg sm:text-xl font-bold text-yellow-500 block">Computerized</span>
-                <span className="text-[9px] text-gray-400 uppercase tracking-widest font-sans font-light">German Assay Scan</span>
+              <div className="space-y-1 border-l border-stone-300/80 dark:border-yellow-500/10 pl-4">
+                <span className="font-serif text-lg sm:text-xl font-bold text-amber-800 dark:text-yellow-500 block">Computerized</span>
+                <span className="text-[9px] text-stone-600 dark:text-gray-400 uppercase tracking-widest font-sans font-medium dark:font-light">German Assay Scan</span>
               </div>
-              <div className="space-y-1 border-l border-yellow-500/10 pl-4">
-                <span className="font-serif text-lg sm:text-xl font-bold text-yellow-500 block">Bank Release</span>
-                <span className="text-[9px] text-gray-400 uppercase tracking-widest font-sans font-light">Direct Cash Funding</span>
+              <div className="space-y-1 border-l border-stone-300/80 dark:border-yellow-500/10 pl-4">
+                <span className="font-serif text-lg sm:text-xl font-bold text-amber-800 dark:text-yellow-500 block">Bank Release</span>
+                <span className="text-[9px] text-stone-600 dark:text-gray-400 uppercase tracking-widest font-sans font-medium dark:font-light">Direct Cash Funding</span>
               </div>
-              <div className="space-y-1 border-l border-yellow-500/10 pl-4">
-                <span className="font-serif text-lg sm:text-xl font-bold text-yellow-500 block">Spot Payout</span>
-                <span className="text-[9px] text-gray-400 uppercase tracking-widest font-sans font-light">IMPS / RTGS / Cash</span>
+              <div className="space-y-1 border-l border-stone-300/80 dark:border-yellow-500/10 pl-4">
+                <span className="font-serif text-lg sm:text-xl font-bold text-amber-800 dark:text-yellow-500 block">Spot Payout</span>
+                <span className="text-[9px] text-stone-600 dark:text-gray-400 uppercase tracking-widest font-sans font-medium dark:font-light">IMPS / RTGS / Cash</span>
               </div>
             </div>
 
@@ -591,7 +594,7 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
                   setIsLeadModalOpen(true);
                   calculatorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 }}
-                className="gtm-instant-quote-link gtm-track-quote bg-gradient-to-r from-yellow-500 via-yellow-400 to-amber-500 hover:from-yellow-400 hover:to-amber-400 text-black px-6 py-3.5 rounded font-bold text-xs tracking-widest uppercase transition-all shadow-[0_4px_20px_rgba(234,179,8,0.3)] flex items-center gap-2 cursor-pointer border border-yellow-300/40 no-underline"
+                className="gtm-instant-quote-link gtm-track-quote bg-gradient-to-r from-yellow-500 via-yellow-400 to-amber-500 hover:from-yellow-400 hover:to-amber-400 text-stone-950 px-6 py-3.5 rounded font-bold text-xs tracking-widest uppercase transition-all shadow-[0_4px_20px_rgba(217,119,6,0.3)] flex items-center gap-2 cursor-pointer border border-amber-400/50 no-underline"
               >
                 <Send className="w-4 h-4" />
                 <span>GET INSTANT QUOTE</span>
@@ -600,7 +603,7 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
               <a
                 href="#instant-quote"
                 onClick={scrollToCalculator}
-                className="border border-yellow-500/30 hover:border-yellow-500 bg-yellow-500/5 hover:bg-yellow-500/10 text-yellow-400 px-5 py-3.5 rounded font-bold text-xs tracking-widest uppercase transition-all flex items-center gap-2 cursor-pointer no-underline"
+                className="border border-amber-600/40 dark:border-yellow-500/30 hover:border-amber-700 dark:hover:border-yellow-500 bg-white dark:bg-yellow-500/5 hover:bg-amber-50 dark:hover:bg-yellow-500/10 text-amber-800 dark:text-yellow-400 px-5 py-3.5 rounded font-bold text-xs tracking-widest uppercase transition-all flex items-center gap-2 cursor-pointer no-underline shadow-xs dark:shadow-none"
                 id="hero-open-calculator"
                 title="Calculate Gold Loan Surplus Payout"
               >
@@ -610,7 +613,7 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
               <a
                 href="#release-guide"
                 onClick={scrollToInfo}
-                className="border border-white/10 hover:border-white/30 text-gray-300 px-5 py-3.5 rounded font-bold text-xs tracking-widest uppercase hover:bg-white/5 transition-all cursor-pointer no-underline"
+                className="border border-stone-300 dark:border-white/10 hover:border-stone-500 dark:hover:border-white/30 bg-white/70 dark:bg-transparent text-stone-700 dark:text-gray-300 px-5 py-3.5 rounded font-bold text-xs tracking-widest uppercase hover:bg-white dark:hover:bg-white/5 transition-all cursor-pointer no-underline"
                 id="hero-read-guide"
               >
                 RELEASE GUIDE
@@ -619,7 +622,7 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
           </div>
 
           <div className="lg:col-span-5 relative flex justify-center">
-            <div className="relative w-full max-w-[420px] aspect-[4/5] rounded-xl overflow-hidden border border-yellow-500/20 shadow-2xl">
+            <div className="relative w-full max-w-[420px] aspect-[4/5] rounded-xl overflow-hidden border border-stone-300 dark:border-yellow-500/20 shadow-xl dark:shadow-2xl">
               <img
                 src={sgcGold}
                 alt="SGC Certified Gold Buyers - Computerized Purity Testing &amp; Mortgaged Gold Loan Release Desk"
@@ -627,11 +630,11 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
                 loading="lazy"
                 className="w-full h-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#060608] via-transparent to-transparent flex flex-col justify-end p-6">
-                <div className="bg-[#0c0d16]/90 backdrop-blur-md p-4 rounded border border-yellow-500/15">
-                  <span className="text-[9px] text-yellow-500 font-bold tracking-widest uppercase block">ESTABLISHED TRUST</span>
+              <div className="absolute inset-0 bg-gradient-to-t from-stone-950/90 via-stone-950/20 to-transparent flex flex-col justify-end p-6">
+                <div className="bg-stone-950/85 dark:bg-[#0c0d16]/90 backdrop-blur-md p-4 rounded border border-yellow-500/25">
+                  <span className="text-[9px] text-yellow-400 font-bold tracking-widest uppercase block">ESTABLISHED TRUST</span>
                   <h3 className="font-serif text-base font-bold text-white leading-tight mt-1">Chandigarh &amp; Srinagar Vault Centers</h3>
-                  <p className="text-[10px] text-gray-400 font-sans mt-1 leading-normal">Serving Chandigarh Tricity &amp; Jammu Kashmir with secure high-density vaults and digital spectrometer assay verification.</p>
+                  <p className="text-[10px] text-gray-300 font-sans mt-1 leading-normal">Serving Chandigarh Tricity &amp; Jammu Kashmir with secure high-density vaults and digital spectrometer assay verification.</p>
                 </div>
               </div>
             </div>
@@ -641,35 +644,35 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
       </section>
 
       {/* LIVE BULLION SPOT TICKER BANNER */}
-      <div className="bg-[#0b0c16] border-y border-yellow-500/20 py-3 px-4 sticky top-[65px] z-30 shadow-xl backdrop-blur-md bg-opacity-95">
+      <div className="bg-white/95 dark:bg-[#0b0c16]/95 border-y border-amber-600/20 dark:border-yellow-500/20 py-3 px-4 sticky top-[61px] sm:top-[69px] z-30 shadow-sm dark:shadow-xl backdrop-blur-md transition-colors duration-300">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2">
             <span className="relative flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-600 dark:bg-emerald-500"></span>
             </span>
-            <span className="font-bold text-white uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+            <span className="font-bold text-stone-900 dark:text-white uppercase tracking-wider text-[11px] flex items-center gap-1.5">
               <span>LIVE BULLION RATES:</span>
-              <span className="text-[10px] text-gray-400 font-mono hidden sm:inline">({ratesLastUpdated})</span>
+              <span className="text-[10px] text-stone-500 dark:text-gray-400 font-mono hidden sm:inline">({ratesLastUpdated})</span>
             </span>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-4 overflow-x-auto py-1 font-mono text-[11px] sm:text-xs">
-            <div className="flex items-center gap-1 px-2.5 py-1 rounded bg-black/40 border border-white/5 whitespace-nowrap">
-              <span className="text-gray-400">24K:</span>
-              <span className="text-yellow-400 font-bold">₹{(liveRates?.['24K'] || GOLD_RATES['24K']).toLocaleString('en-IN')}/g</span>
+            <div className="flex items-center gap-1 px-2.5 py-1 rounded bg-[#FAF7F2] dark:bg-black/40 border border-stone-200 dark:border-white/5 whitespace-nowrap">
+              <span className="text-stone-500 dark:text-gray-400">24K:</span>
+              <span className="text-amber-800 dark:text-yellow-400 font-bold">₹{(liveRates?.['24K'] || GOLD_RATES['24K']).toLocaleString('en-IN')}/g</span>
             </div>
-            <div className="flex items-center gap-1 px-2.5 py-1 rounded bg-yellow-500/10 border border-yellow-500/30 whitespace-nowrap">
-              <span className="text-yellow-400 font-bold">22K (Hallmark):</span>
-              <span className="text-emerald-400 font-black">₹{(liveRates?.['22K'] || GOLD_RATES['22K']).toLocaleString('en-IN')}/g</span>
+            <div className="flex items-center gap-1 px-2.5 py-1 rounded bg-amber-50 dark:bg-yellow-500/10 border border-amber-500/35 dark:border-yellow-500/30 whitespace-nowrap">
+              <span className="text-amber-800 dark:text-yellow-400 font-bold">22K (Hallmark):</span>
+              <span className="text-emerald-700 dark:text-emerald-400 font-black">₹{(liveRates?.['22K'] || GOLD_RATES['22K']).toLocaleString('en-IN')}/g</span>
             </div>
-            <div className="flex items-center gap-1 px-2.5 py-1 rounded bg-black/40 border border-white/5 whitespace-nowrap hidden md:flex">
-              <span className="text-gray-400">18K:</span>
-              <span className="text-yellow-400 font-bold">₹{(liveRates?.['18K'] || GOLD_RATES['18K']).toLocaleString('en-IN')}/g</span>
+            <div className="flex items-center gap-1 px-2.5 py-1 rounded bg-[#FAF7F2] dark:bg-black/40 border border-stone-200 dark:border-white/5 whitespace-nowrap hidden md:flex">
+              <span className="text-stone-500 dark:text-gray-400">18K:</span>
+              <span className="text-amber-800 dark:text-yellow-400 font-bold">₹{(liveRates?.['18K'] || GOLD_RATES['18K']).toLocaleString('en-IN')}/g</span>
             </div>
-            <div className="flex items-center gap-1 px-2.5 py-1 rounded bg-black/40 border border-white/5 whitespace-nowrap hidden lg:flex">
-              <span className="text-gray-400">14K:</span>
-              <span className="text-yellow-400 font-bold">₹{(liveRates?.['14K'] || GOLD_RATES['14K']).toLocaleString('en-IN')}/g</span>
+            <div className="flex items-center gap-1 px-2.5 py-1 rounded bg-[#FAF7F2] dark:bg-black/40 border border-stone-200 dark:border-white/5 whitespace-nowrap hidden lg:flex">
+              <span className="text-stone-500 dark:text-gray-400">14K:</span>
+              <span className="text-amber-800 dark:text-yellow-400 font-bold">₹{(liveRates?.['14K'] || GOLD_RATES['14K']).toLocaleString('en-IN')}/g</span>
             </div>
           </div>
 
@@ -677,7 +680,7 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
             <a
               href="#instant-quote"
               onClick={scrollToCalculator}
-              className="bg-yellow-500 hover:bg-yellow-400 text-black px-3 py-1 rounded text-[10px] font-bold uppercase tracking-wider transition-colors flex items-center gap-1 cursor-pointer no-underline"
+              className="bg-gradient-to-r from-yellow-500 to-amber-500 hover:from-yellow-400 hover:to-amber-400 text-stone-950 px-3 py-1 rounded text-[10px] font-bold uppercase tracking-wider transition-colors flex items-center gap-1 cursor-pointer no-underline"
               title="Jump to live surplus calculator"
             >
               <Calculator className="w-3 h-3" />
@@ -688,77 +691,77 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
       </div>
 
       {/* 3. CORE EXPLANATION: HOW TO RELEASE PLEDGED GOLD (JEWEL HOUSE STYLE) */}
-      <section id="release-guide" ref={infoRef} className="py-20 bg-[#0a0a0f] border-y border-white/5 text-left scroll-mt-20">
+      <section id="release-guide" ref={infoRef} className="py-20 bg-[#F3EDE2] dark:bg-[#0a0a0f] border-y border-stone-200 dark:border-white/5 text-left scroll-mt-20 transition-colors duration-300">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           
           <div className="text-center space-y-2 mb-16">
-            <span className="text-yellow-500 text-xs font-bold tracking-[0.25em] uppercase">PLEDGED GOLD SETTLEMENT SERVICE</span>
-            <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-black text-white">How SGC Gold Releases Your Pledged Gold Ornaments</h2>
-            <p className="text-xs sm:text-sm text-gray-400 max-w-2xl mx-auto font-light">
+            <span className="text-amber-700 dark:text-yellow-500 text-xs font-bold tracking-[0.25em] uppercase">PLEDGED GOLD SETTLEMENT SERVICE</span>
+            <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-black text-stone-900 dark:text-white">How SGC Gold Releases Your Pledged Gold Ornaments</h2>
+            <p className="text-xs sm:text-sm text-stone-600 dark:text-gray-400 max-w-2xl mx-auto font-normal dark:font-light">
               Are you trapped under high interest gold loans at national banks or financial institutions? SGC Gold helps you release your pledged gold ornaments with 100% transparency and pays you the high remaining cash surplus.
             </p>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <div className="bg-[#10111a] p-6 rounded-lg border border-yellow-500/5 hover:border-yellow-500/15 transition-all space-y-4">
-              <div className="w-12 h-12 rounded bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center text-yellow-500">
+            <div className="bg-white dark:bg-[#10111a] p-6 rounded-lg border border-stone-200 dark:border-yellow-500/5 hover:border-amber-500/40 dark:hover:border-yellow-500/15 shadow-sm dark:shadow-none transition-all space-y-4">
+              <div className="w-12 h-12 rounded bg-amber-500/10 border border-amber-600/20 dark:border-yellow-500/20 flex items-center justify-center text-amber-700 dark:text-yellow-500">
                 <FileText className="w-6 h-6" />
               </div>
-              <h3 className="font-serif text-lg font-bold text-yellow-400">Step 1: Evaluation &amp; Booking</h3>
-              <p className="text-xs text-gray-300 leading-relaxed font-light">
+              <h3 className="font-serif text-lg font-bold text-amber-800 dark:text-yellow-400">Step 1: Evaluation &amp; Booking</h3>
+              <p className="text-xs text-stone-600 dark:text-gray-300 leading-relaxed font-normal dark:font-light">
                 Visit our Chandigarh Sector 17 vaults, Lal Chowk vaults, or submit our online estimator. Provide your bank gold loan document (pledge letter). SGC specialists will estimate the current gross value of your ornaments based on spot bullion rates and calculate your potential cash surplus.
               </p>
             </div>
 
-            <div className="bg-[#10111a] p-6 rounded-lg border border-yellow-500/5 hover:border-yellow-500/15 transition-all space-y-4">
-              <div className="w-12 h-12 rounded bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center text-yellow-500">
+            <div className="bg-white dark:bg-[#10111a] p-6 rounded-lg border border-stone-200 dark:border-yellow-500/5 hover:border-amber-500/40 dark:hover:border-yellow-500/15 shadow-sm dark:shadow-none transition-all space-y-4">
+              <div className="w-12 h-12 rounded bg-amber-500/10 border border-amber-600/20 dark:border-yellow-500/20 flex items-center justify-center text-amber-700 dark:text-yellow-500">
                 <Shield className="w-6 h-6" />
               </div>
-              <h3 className="font-serif text-lg font-bold text-yellow-400">Step 2: Bank Dues Settlement</h3>
-              <p className="text-xs text-gray-300 leading-relaxed font-light">
+              <h3 className="font-serif text-lg font-bold text-amber-800 dark:text-yellow-400">Step 2: Bank Dues Settlement</h3>
+              <p className="text-xs text-stone-600 dark:text-gray-300 leading-relaxed font-normal dark:font-light">
                 Our designated professional executive will accompany you to the bank/NBFC (Muthoot, Manappuram, IIFL, etc.). SGC pays off your complete outstanding loan amount, collects the physical gold ornaments in your presence, and seals them securely.
               </p>
             </div>
 
-            <div className="bg-[#10111a] p-6 rounded-lg border border-yellow-500/5 hover:border-yellow-500/15 transition-all space-y-4">
-              <div className="w-12 h-12 rounded bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center text-yellow-500">
+            <div className="bg-white dark:bg-[#10111a] p-6 rounded-lg border border-stone-200 dark:border-yellow-500/5 hover:border-amber-500/40 dark:hover:border-yellow-500/15 shadow-sm dark:shadow-none transition-all space-y-4">
+              <div className="w-12 h-12 rounded bg-amber-500/10 border border-amber-600/20 dark:border-yellow-500/20 flex items-center justify-center text-amber-700 dark:text-yellow-500">
                 <Award className="w-6 h-6" />
               </div>
-              <h3 className="font-serif text-lg font-bold text-yellow-400">Step 3: Assay &amp; Cash Surplus</h3>
-              <p className="text-xs text-gray-300 leading-relaxed font-light">
+              <h3 className="font-serif text-lg font-bold text-amber-800 dark:text-yellow-400">Step 3: Assay &amp; Cash Surplus</h3>
+              <p className="text-xs text-stone-600 dark:text-gray-300 leading-relaxed font-normal dark:font-light">
                 We bring the gold back to our corporate desk. Purity is scanned via the XRF spectrometer in 1 minute with 100% computer precision. SGC deducts the cleared loan amount and a flat 3% service charge, paying you the rest instantly in cash or bank transfer.
               </p>
             </div>
           </div>
 
           {/* SGC Spectrometer Advantage vs Local Jewelers */}
-          <div className="mt-16 bg-gradient-to-r from-[#0d0d16] to-[#0c0d15] border border-yellow-500/15 rounded-2xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="mt-16 bg-white dark:bg-gradient-to-r dark:from-[#0d0d16] dark:to-[#0c0d15] border border-stone-200 dark:border-yellow-500/15 rounded-2xl p-6 sm:p-8 shadow-sm dark:shadow-none grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-7 space-y-4">
-              <div className="inline-flex items-center gap-1.5 text-yellow-500 text-xs font-bold tracking-wider uppercase bg-yellow-500/10 px-2.5 py-1 rounded">
+              <div className="inline-flex items-center gap-1.5 text-amber-800 dark:text-yellow-500 text-xs font-bold tracking-wider uppercase bg-amber-500/10 px-2.5 py-1 rounded">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Spectrometer Technology vs Acid Testing</span>
               </div>
-              <h3 className="font-serif text-xl sm:text-2xl font-black text-white">Why Computerized German Assay Testing is Crucial</h3>
-              <p className="text-xs sm:text-sm text-gray-300 leading-relaxed font-light">
+              <h3 className="font-serif text-xl sm:text-2xl font-black text-stone-900 dark:text-white">Why Computerized German Assay Testing is Crucial</h3>
+              <p className="text-xs sm:text-sm text-stone-600 dark:text-gray-300 leading-relaxed font-normal dark:font-light">
                 Traditional gold buyers and local jewelers use nitric acid on stone (Kasauti) or melt your gold. This alters your jewelry and results in high melting weight losses (often costing you 5% to 15% of your gold value). 
               </p>
-              <p className="text-xs sm:text-sm text-gray-300 leading-relaxed font-light">
-                At SGC, our computerized XRF spectrometer uses advanced X-ray scans. It is non-destructive, causes <strong>zero weight loss</strong>, <strong>zero melting damage</strong>, and reads accurate metal composition percentages inside 60 seconds.
+              <p className="text-xs sm:text-sm text-stone-600 dark:text-gray-300 leading-relaxed font-normal dark:font-light">
+                At SGC, our computerized XRF spectrometer uses advanced X-ray scans. It is non-destructive, causes <strong className="text-stone-900 dark:text-white">zero weight loss</strong>, <strong className="text-stone-900 dark:text-white">zero melting damage</strong>, and reads accurate metal composition percentages inside 60 seconds.
               </p>
             </div>
             <div className="lg:col-span-5 grid grid-cols-1 gap-3 font-sans">
-              <div className="bg-[#06060a] p-4 rounded border border-emerald-500/10 flex gap-3">
-                <Check className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+              <div className="bg-[#FAF7F2] dark:bg-[#06060a] p-4 rounded border border-emerald-600/20 dark:border-emerald-500/10 flex gap-3">
+                <Check className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
                 <div>
-                  <h4 className="text-xs font-bold text-white uppercase tracking-wider">SGC Spectrometer Scan</h4>
-                  <p className="text-[11px] text-gray-400 mt-0.5">100% digital precision, zero melting loss, done in front of your eyes within 1 minute.</p>
+                  <h4 className="text-xs font-bold text-stone-900 dark:text-white uppercase tracking-wider">SGC Spectrometer Scan</h4>
+                  <p className="text-[11px] text-stone-600 dark:text-gray-400 mt-0.5">100% digital precision, zero melting loss, done in front of your eyes within 1 minute.</p>
                 </div>
               </div>
-              <div className="bg-[#06060a] p-4 rounded border border-red-500/10 flex gap-3">
-                <span className="text-red-500 text-sm font-bold shrink-0 mt-0.5">✕</span>
+              <div className="bg-[#FAF7F2] dark:bg-[#06060a] p-4 rounded border border-red-600/20 dark:border-red-500/10 flex gap-3">
+                <span className="text-red-600 dark:text-red-500 text-sm font-bold shrink-0 mt-0.5">✕</span>
                 <div>
-                  <h4 className="text-xs font-bold text-white uppercase tracking-wider">Archaic Local Acid/Melting</h4>
-                  <p className="text-[11px] text-gray-400 mt-0.5">Damages jewelry, causes 5% to 15% arbitrary melting deductions, completely subjective.</p>
+                  <h4 className="text-xs font-bold text-stone-900 dark:text-white uppercase tracking-wider">Archaic Local Acid/Melting</h4>
+                  <p className="text-[11px] text-stone-600 dark:text-gray-400 mt-0.5">Damages jewelry, causes 5% to 15% arbitrary melting deductions, completely subjective.</p>
                 </div>
               </div>
             </div>
@@ -771,7 +774,7 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
       <section 
         id="instant-quote" 
         ref={calculatorRef} 
-        className="py-20 bg-[#060608] text-left scroll-mt-20 relative"
+        className="py-20 bg-[#FAF7F2] dark:bg-[#060608] text-left scroll-mt-20 relative transition-colors duration-300"
       >
         {/* Deep Link Anchor Targets for Google Ads */}
         <span id="quote" className="absolute -top-24 left-0 pointer-events-none" />
@@ -782,18 +785,18 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             
             <div className="lg:col-span-5 space-y-5">
-              <span className="text-xs text-yellow-500 tracking-[0.25em] font-bold block uppercase">PROFESSIONAL CALCULATOR</span>
-              <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-black text-white leading-tight">Interactive Gold Loan Release Calculator</h2>
-              <p className="text-xs sm:text-sm text-gray-300 leading-relaxed font-light">
+              <span className="text-xs text-amber-700 dark:text-yellow-500 tracking-[0.25em] font-bold block uppercase">PROFESSIONAL CALCULATOR</span>
+              <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-black text-stone-900 dark:text-white leading-tight">Interactive Gold Loan Release Calculator</h2>
+              <p className="text-xs sm:text-sm text-stone-600 dark:text-gray-300 leading-relaxed font-normal dark:font-light">
                 Calculate the surplus payout you will receive from SGC Gold after we pay off your bank loan. Choose the weight, purity, and input your outstanding loan amount below to see the transparent math.
               </p>
 
-              <div className="p-4 rounded-xl bg-[#0f121d] border border-yellow-500/20 text-xs space-y-2.5">
+              <div className="p-4 rounded-xl bg-white dark:bg-[#0f121d] border border-stone-200 dark:border-yellow-500/20 shadow-sm dark:shadow-none text-xs space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <p className="font-bold flex items-center gap-1.5 text-yellow-400">
+                  <p className="font-bold flex items-center gap-1.5 text-amber-800 dark:text-yellow-400">
                     <span className="relative flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600 dark:bg-emerald-500"></span>
                     </span>
                     Live Market Spot Rates (INR/Gram):
                   </p>
@@ -801,42 +804,42 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
                     type="button"
                     onClick={refreshRates}
                     disabled={isRatesLoading}
-                    className="text-[10px] text-yellow-500/80 hover:text-yellow-400 flex items-center gap-1 font-mono transition-colors cursor-pointer"
+                    className="text-[10px] text-amber-700 hover:text-amber-900 dark:text-yellow-500/80 dark:hover:text-yellow-400 flex items-center gap-1 font-mono transition-colors cursor-pointer"
                     title="Fetch latest spot rates"
                   >
                     <Sliders className={`w-2.5 h-2.5 ${isRatesLoading ? 'animate-spin' : ''}`} />
                     <span>{isRatesLoading ? 'Syncing...' : 'Sync Feed'}</span>
                   </button>
                 </div>
-                <div className="grid grid-cols-2 gap-2 pt-1 font-mono text-[11px] text-gray-300">
-                  <div className="bg-black/30 p-2 rounded border border-white/5">
-                    <span className="text-gray-400 block text-[9px] uppercase">24K Pure Gold</span>
-                    <span className="text-yellow-400 font-bold text-xs">₹{(liveRates?.['24K'] || GOLD_RATES['24K']).toLocaleString('en-IN')}/g</span>
+                <div className="grid grid-cols-2 gap-2 pt-1 font-mono text-[11px] text-stone-700 dark:text-gray-300">
+                  <div className="bg-[#FAF7F2] dark:bg-black/30 p-2 rounded border border-stone-200 dark:border-white/5">
+                    <span className="text-stone-500 dark:text-gray-400 block text-[9px] uppercase">24K Pure Gold</span>
+                    <span className="text-amber-800 dark:text-yellow-400 font-bold text-xs">₹{(liveRates?.['24K'] || GOLD_RATES['24K']).toLocaleString('en-IN')}/g</span>
                   </div>
-                  <div className="bg-yellow-500/10 p-2 rounded border border-yellow-500/20">
-                    <span className="text-yellow-300 block text-[9px] uppercase font-bold">22K Hallmark Jewelry</span>
-                    <span className="text-emerald-400 font-black text-xs">₹{(liveRates?.['22K'] || GOLD_RATES['22K']).toLocaleString('en-IN')}/g</span>
+                  <div className="bg-amber-50 dark:bg-yellow-500/10 p-2 rounded border border-amber-500/35 dark:border-yellow-500/20">
+                    <span className="text-amber-900 dark:text-yellow-300 block text-[9px] uppercase font-bold">22K Hallmark Jewelry</span>
+                    <span className="text-emerald-700 dark:text-emerald-400 font-black text-xs">₹{(liveRates?.['22K'] || GOLD_RATES['22K']).toLocaleString('en-IN')}/g</span>
                   </div>
-                  <div className="bg-black/30 p-2 rounded border border-white/5">
-                    <span className="text-gray-400 block text-[9px] uppercase">18K Jewelry Gold</span>
-                    <span className="text-yellow-400 font-bold text-xs">₹{(liveRates?.['18K'] || GOLD_RATES['18K']).toLocaleString('en-IN')}/g</span>
+                  <div className="bg-[#FAF7F2] dark:bg-black/30 p-2 rounded border border-stone-200 dark:border-white/5">
+                    <span className="text-stone-500 dark:text-gray-400 block text-[9px] uppercase">18K Jewelry Gold</span>
+                    <span className="text-amber-800 dark:text-yellow-400 font-bold text-xs">₹{(liveRates?.['18K'] || GOLD_RATES['18K']).toLocaleString('en-IN')}/g</span>
                   </div>
-                  <div className="bg-black/30 p-2 rounded border border-white/5">
-                    <span className="text-gray-400 block text-[9px] uppercase">14K White/Rose Gold</span>
-                    <span className="text-yellow-400 font-bold text-xs">₹{(liveRates?.['14K'] || GOLD_RATES['14K']).toLocaleString('en-IN')}/g</span>
+                  <div className="bg-[#FAF7F2] dark:bg-black/30 p-2 rounded border border-stone-200 dark:border-white/5">
+                    <span className="text-stone-500 dark:text-gray-400 block text-[9px] uppercase">14K White/Rose Gold</span>
+                    <span className="text-amber-800 dark:text-yellow-400 font-bold text-xs">₹{(liveRates?.['14K'] || GOLD_RATES['14K']).toLocaleString('en-IN')}/g</span>
                   </div>
                 </div>
-                <div className="flex justify-between items-center text-[10px] text-gray-500 font-mono pt-1">
+                <div className="flex justify-between items-center text-[10px] text-stone-500 dark:text-gray-500 font-mono pt-1">
                   <span>Feed: Global Spot + MCX Benchmark</span>
-                  <span className="text-emerald-400">● {ratesLastUpdated}</span>
+                  <span className="text-emerald-700 dark:text-emerald-400">● {ratesLastUpdated}</span>
                 </div>
               </div>
 
-              <div className="border-t border-yellow-500/10 pt-4 space-y-3">
-                <h4 className="text-xs font-bold uppercase text-white tracking-wider flex items-center gap-1.5">
-                  <UserCheck className="w-4 h-4 text-yellow-500" /> Required Documents (21+ Years):
+              <div className="border-t border-stone-200 dark:border-yellow-500/10 pt-4 space-y-3">
+                <h4 className="text-xs font-bold uppercase text-stone-900 dark:text-white tracking-wider flex items-center gap-1.5">
+                  <UserCheck className="w-4 h-4 text-amber-700 dark:text-yellow-500" /> Required Documents (21+ Years):
                 </h4>
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-gray-400">
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-stone-600 dark:text-gray-400">
                   <li className="flex items-center gap-1.5">✓ Aadhaar Card</li>
                   <li className="flex items-center gap-1.5">✓ PAN Card</li>
                   <li className="flex items-center gap-1.5">✓ Original Jewelry Invoice</li>
@@ -845,18 +848,18 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
               </div>
             </div>
 
-            <div className="lg:col-span-7 bg-[#0b0c14] border border-yellow-500/15 p-6 sm:p-8 rounded-xl shadow-2xl relative">
+            <div className="lg:col-span-7 bg-white dark:bg-[#0b0c14] border border-stone-200 dark:border-yellow-500/15 p-6 sm:p-8 rounded-xl shadow-lg dark:shadow-2xl relative">
               {/* Live Status Header inside Calculator Form */}
-              <div className="flex items-center justify-between pb-4 mb-5 border-b border-white/10">
+              <div className="flex items-center justify-between pb-4 mb-5 border-b border-stone-200 dark:border-white/10">
                 <div className="flex items-center gap-2">
                   <span className="relative flex h-2.5 w-2.5">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-600 dark:bg-emerald-500"></span>
                   </span>
-                  <span className="text-[11px] font-mono tracking-wider text-emerald-400 uppercase font-bold">
+                  <span className="text-[11px] font-mono tracking-wider text-emerald-700 dark:text-emerald-400 uppercase font-bold">
                     Live Market Rate Synced
                   </span>
-                  <span className="text-[10px] text-gray-500 font-mono hidden sm:inline">
+                  <span className="text-[10px] text-stone-500 dark:text-gray-500 font-mono hidden sm:inline">
                     ({ratesLastUpdated})
                   </span>
                 </div>
@@ -864,10 +867,10 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
                   type="button"
                   onClick={refreshRates}
                   disabled={isRatesLoading}
-                  className="text-[10px] font-mono text-gray-400 hover:text-yellow-400 flex items-center gap-1.5 transition-colors cursor-pointer py-1 px-2.5 rounded bg-white/5 hover:bg-white/10"
+                  className="text-[10px] font-mono text-stone-600 dark:text-gray-400 hover:text-amber-800 dark:hover:text-yellow-400 flex items-center gap-1.5 transition-colors cursor-pointer py-1 px-2.5 rounded bg-stone-100 hover:bg-stone-200 dark:bg-white/5 dark:hover:bg-white/10"
                   title="Refresh live market price"
                 >
-                  <Sliders className={`w-3 h-3 ${isRatesLoading ? 'animate-spin text-yellow-400' : ''}`} />
+                  <Sliders className={`w-3 h-3 ${isRatesLoading ? 'animate-spin text-amber-700 dark:text-yellow-400' : ''}`} />
                   <span>{isRatesLoading ? 'Fetching...' : 'Refresh API'}</span>
                 </button>
               </div>
@@ -877,8 +880,8 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
                 {/* Weight Input */}
                 <div className="space-y-2">
                   <div className="flex justify-between items-center text-xs">
-                    <label className="text-gray-300 font-semibold uppercase tracking-wider">Ornaments weight (Grams)</label>
-                    <span className="font-mono text-xs text-yellow-400 bg-yellow-500/10 px-3 py-1 font-bold rounded">
+                    <label className="text-stone-700 dark:text-gray-300 font-semibold uppercase tracking-wider">Ornaments weight (Grams)</label>
+                    <span className="font-mono text-xs text-amber-900 dark:text-yellow-400 bg-amber-100 dark:bg-yellow-500/10 px-3 py-1 font-bold rounded">
                       {goldWeight} g
                     </span>
                   </div>
@@ -887,7 +890,7 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
                     <button
                       type="button"
                       onClick={() => setGoldWeight(w => Math.max(1, w - 5))}
-                      className="w-10 h-10 rounded bg-[#131521] border border-white/5 hover:border-yellow-500/50 hover:bg-yellow-500 hover:text-black flex items-center justify-center font-bold text-white transition-all cursor-pointer"
+                      className="w-10 h-10 rounded bg-[#FAF7F2] dark:bg-[#131521] border border-stone-300 dark:border-white/5 hover:border-amber-600 dark:hover:border-yellow-500/50 hover:bg-amber-500 hover:text-stone-950 flex items-center justify-center font-bold text-stone-800 dark:text-white transition-all cursor-pointer"
                     >
                       -5g
                     </button>
@@ -897,12 +900,12 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
                       max="300"
                       value={goldWeight}
                       onChange={(e) => setGoldWeight(Number(e.target.value))}
-                      className="flex-1 accent-yellow-500 cursor-pointer h-1.5 bg-[#171a2e] rounded-lg"
+                      className="flex-1 accent-amber-600 dark:accent-yellow-500 cursor-pointer h-1.5 bg-stone-200 dark:bg-[#171a2e] rounded-lg"
                     />
                     <button
                       type="button"
                       onClick={() => setGoldWeight(w => Math.min(500, w + 5))}
-                      className="w-10 h-10 rounded bg-[#131521] border border-white/5 hover:border-yellow-500/50 hover:bg-yellow-500 hover:text-black flex items-center justify-center font-bold text-white transition-all cursor-pointer"
+                      className="w-10 h-10 rounded bg-[#FAF7F2] dark:bg-[#131521] border border-stone-300 dark:border-white/5 hover:border-amber-600 dark:hover:border-yellow-500/50 hover:bg-amber-500 hover:text-stone-950 flex items-center justify-center font-bold text-stone-800 dark:text-white transition-all cursor-pointer"
                     >
                       +5g
                     </button>
@@ -912,8 +915,8 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
                 {/* Carat Option with Live Price Badges */}
                 <div className="space-y-2">
                   <div className="flex justify-between items-center">
-                    <label className="text-xs text-gray-300 font-semibold uppercase block">Select Gold Purity</label>
-                    <span className="text-[10px] text-yellow-500 font-mono">
+                    <label className="text-xs text-stone-700 dark:text-gray-300 font-semibold uppercase block">Select Gold Purity</label>
+                    <span className="text-[10px] text-amber-800 dark:text-yellow-500 font-mono">
                       Current: {goldPurity} @ ₹{(liveRates?.[goldPurity] || GOLD_RATES[goldPurity]).toLocaleString('en-IN')}/g
                     </span>
                   </div>
@@ -927,12 +930,12 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
                           onClick={() => setGoldPurity(carat)}
                           className={`py-2 px-1 rounded-lg text-center border transition-all cursor-pointer ${
                             goldPurity === carat
-                              ? 'bg-yellow-500 border-yellow-500 text-black shadow-lg shadow-yellow-500/20'
-                              : 'bg-[#131521] border-yellow-500/10 hover:border-yellow-500/30 text-gray-300 hover:text-yellow-400'
+                              ? 'bg-gradient-to-r from-yellow-500 to-amber-500 border-amber-500 text-stone-950 shadow-md shadow-amber-500/20'
+                              : 'bg-[#FAF7F2] dark:bg-[#131521] border-stone-200 dark:border-yellow-500/10 hover:border-amber-500/50 dark:hover:border-yellow-500/30 text-stone-800 dark:text-gray-300 hover:text-amber-800 dark:hover:text-yellow-400'
                           }`}
                         >
                           <span className="block text-xs font-bold">{carat}</span>
-                          <span className={`block text-[10px] font-mono mt-0.5 ${goldPurity === carat ? 'text-black font-extrabold' : 'text-emerald-400 font-semibold'}`}>
+                          <span className={`block text-[10px] font-mono mt-0.5 ${goldPurity === carat ? 'text-stone-950 font-extrabold' : 'text-emerald-700 dark:text-emerald-400 font-semibold'}`}>
                             ₹{caratRate ? caratRate.toLocaleString('en-IN') : '...'}/g
                           </span>
                         </button>
@@ -942,11 +945,11 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
                 </div>
 
                 {/* Is Pledged Toggle */}
-                <div className="bg-[#121320] p-4 rounded border border-white/5 space-y-4">
+                <div className="bg-[#FAF7F2] dark:bg-[#121320] p-4 rounded border border-stone-200 dark:border-white/5 space-y-4">
                   <div className="flex items-center justify-between">
                     <div className="space-y-0.5">
-                      <label className="text-xs text-white font-bold uppercase tracking-wider block">Is this gold pledged at a bank?</label>
-                      <span className="text-[10px] text-gray-400 block">Select if locked at Muthoot, Manappuram, or local bank</span>
+                      <label className="text-xs text-stone-900 dark:text-white font-bold uppercase tracking-wider block">Is this gold pledged at a bank?</label>
+                      <span className="text-[10px] text-stone-500 dark:text-gray-400 block">Select if locked at Muthoot, Manappuram, or local bank</span>
                     </div>
                     <label className="relative inline-flex items-center cursor-pointer">
                       <input 
@@ -958,21 +961,21 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
                         }} 
                         className="sr-only peer" 
                       />
-                      <div className="w-9 h-5 bg-[#1e2030] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-gray-300 after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-yellow-500 peer-checked:after:bg-black peer-checked:after:border-black"></div>
+                      <div className="w-9 h-5 bg-stone-300 dark:bg-[#1e2030] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white dark:after:bg-gray-300 after:border-stone-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500 dark:peer-checked:bg-yellow-500 peer-checked:after:bg-stone-950 peer-checked:after:border-stone-950"></div>
                     </label>
                   </div>
 
                   {isPledged && (
                     <div className="space-y-1.5 animate-fadeIn">
-                      <label className="text-[11px] text-yellow-500 uppercase font-bold tracking-wider block">Outstanding Bank Loan Amount (₹)</label>
+                      <label className="text-[11px] text-amber-800 dark:text-yellow-500 uppercase font-bold tracking-wider block">Outstanding Bank Loan Amount (₹)</label>
                       <div className="relative">
-                        <span className="absolute left-3.5 top-3 text-gray-400 text-xs font-mono font-bold">₹</span>
+                        <span className="absolute left-3.5 top-2.5 text-stone-500 dark:text-gray-400 text-xs font-mono font-bold">₹</span>
                         <input
                           type="number"
                           placeholder="e.g. 50000"
                           value={loanAmount}
                           onChange={(e) => setLoanAmount(e.target.value)}
-                          className="w-full bg-[#171a2a] border border-[#2d3148] focus:border-yellow-500/50 rounded p-2.5 pl-7 text-xs outline-none text-white transition-colors"
+                          className="w-full bg-white dark:bg-[#171a2a] border border-stone-300 dark:border-[#2d3148] focus:border-amber-600 dark:focus:border-yellow-500/50 rounded p-2.5 pl-7 text-xs outline-none text-stone-900 dark:text-white transition-colors"
                         />
                       </div>
                     </div>
@@ -980,38 +983,38 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
                 </div>
 
                 {/* Calculation breakdown */}
-                <div className="bg-[#07080f] rounded-lg p-5 space-y-3 font-sans text-xs sm:text-sm text-gray-400 border border-white/5">
+                <div className="bg-[#F3EDE2] dark:bg-[#07080f] rounded-lg p-5 space-y-3 font-sans text-xs sm:text-sm text-stone-600 dark:text-gray-400 border border-stone-200 dark:border-white/5">
                   <div className="flex justify-between">
                     <span>Rate Per Gram ({goldPurity})</span>
-                    <span className="font-mono text-gray-200">₹{goldCalculation.ratePerGram.toLocaleString('en-IN')}</span>
+                    <span className="font-mono text-stone-900 dark:text-gray-200 font-semibold">₹{goldCalculation.ratePerGram.toLocaleString('en-IN')}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>Gold Market Value ({goldWeight}g)</span>
-                    <span className="font-mono text-gray-200">₹{goldCalculation.marketValue.toLocaleString('en-IN')}</span>
+                    <span className="font-mono text-stone-900 dark:text-gray-200 font-semibold">₹{goldCalculation.marketValue.toLocaleString('en-IN')}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>SGC Service Fee ({serviceChargePercent}%)</span>
-                    <span className="font-mono text-red-400">- ₹{goldCalculation.serviceCharge.toLocaleString('en-IN')}</span>
+                    <span className="font-mono text-red-600 dark:text-red-400">- ₹{goldCalculation.serviceCharge.toLocaleString('en-IN')}</span>
                   </div>
 
                   {isPledged && goldCalculation.loanDeduction > 0 && (
-                    <div className="flex justify-between border-t border-dashed border-white/10 pt-2 text-red-400">
+                    <div className="flex justify-between border-t border-dashed border-stone-300 dark:border-white/10 pt-2 text-red-600 dark:text-red-400">
                       <span>Cleared Bank Loan (Outstanding)</span>
                       <span className="font-mono">- ₹{goldCalculation.loanDeduction.toLocaleString('en-IN')}</span>
                     </div>
                   )}
 
                   {isPledged && goldCalculation.netSurplus < 0 ? (
-                    <div className="bg-red-500/10 border border-red-500/20 p-3 rounded text-red-400 text-xs flex gap-2 items-center mt-2">
+                    <div className="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 p-3 rounded text-red-700 dark:text-red-400 text-xs flex gap-2 items-center mt-2">
                       <AlertCircle className="w-4 h-4 shrink-0" />
                       <p>Warning: Outstanding bank loan dues exceed the estimated gold market value. Please contact us to inspect possibilities.</p>
                     </div>
                   ) : (
-                    <div className="border-t border-yellow-500/20 pt-3 flex justify-between items-center text-sm font-bold mt-2">
-                      <span className="text-yellow-500 uppercase tracking-wider text-xs">
+                    <div className="border-t border-amber-600/25 dark:border-yellow-500/20 pt-3 flex justify-between items-center text-sm font-bold mt-2">
+                      <span className="text-amber-800 dark:text-yellow-500 uppercase tracking-wider text-xs">
                         {isPledged ? 'Your Net Profit Surplus' : 'Estimated Cash Payout'}
                       </span>
-                      <span className="font-mono text-lg text-emerald-400">
+                      <span className="font-mono text-lg text-emerald-700 dark:text-emerald-400">
                         ₹{Math.round(isPledged ? goldCalculation.netSurplus : goldCalculation.payoutBeforeLoan).toLocaleString('en-IN')}
                       </span>
                     </div>
@@ -1022,7 +1025,7 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
                 <button
                   type="submit"
                   disabled={isPledged && goldCalculation.netSurplus < 0}
-                  className="w-full bg-yellow-500 hover:bg-yellow-400 disabled:opacity-40 text-black py-4 rounded font-bold text-xs tracking-widest uppercase transition-all flex items-center justify-center gap-2 cursor-pointer shadow-[0_4px_20px_rgba(234,179,8,0.2)]"
+                  className="w-full bg-gradient-to-r from-yellow-500 to-amber-500 hover:from-yellow-400 hover:to-amber-400 disabled:opacity-40 text-stone-950 py-4 rounded font-bold text-xs tracking-widest uppercase transition-all flex items-center justify-center gap-2 cursor-pointer shadow-[0_4px_20px_rgba(217,119,6,0.25)]"
                   id="gold-calculate-submit"
                 >
                   <Send className="w-4 h-4" />
@@ -1038,13 +1041,13 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
       </section>
 
       {/* 5. EDITORIAL APPRAISAL CHECKLIST SECTION */}
-      <section className="py-20 bg-[#faf6f0] text-slate-900 relative text-left">
+      <section className="py-20 bg-[#F3EDE2] dark:bg-[#0b0c14] text-stone-900 dark:text-gray-100 border-y border-stone-200 dark:border-white/5 relative text-left transition-colors duration-300">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             
             {/* Left Column: Image with soft drop shadow */}
             <div className="lg:col-span-5">
-              <div className="relative aspect-[1.1] rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(112,98,82,0.18)] border border-[#e5d9c9]">
+              <div className="relative aspect-[1.1] rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(112,98,82,0.18)] dark:shadow-2xl border border-[#e5d9c9] dark:border-yellow-500/20">
                 <img
                   src={elderlyLadyGold}
                   alt="Gold Jewellery Verification &amp; Computerized Assaying - SGC Gold Buyers Chandigarh, Mohali, Panchkula &amp; Srinagar"
@@ -1058,11 +1061,11 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
             {/* Right Column: Detailed checklists */}
             <div className="lg:col-span-7 space-y-6">
               <div className="space-y-3">
-                <span className="text-[#a6804d] text-xs font-bold tracking-[0.25em] block uppercase">COMPLIANCE &amp; STANDARDS</span>
-                <h2 className="font-serif text-3xl sm:text-4xl font-black text-slate-900 tracking-tight leading-tight">
+                <span className="text-amber-800 dark:text-yellow-500 text-xs font-bold tracking-[0.25em] block uppercase">COMPLIANCE &amp; STANDARDS</span>
+                <h2 className="font-serif text-3xl sm:text-4xl font-black text-stone-900 dark:text-white tracking-tight leading-tight">
                   How We Appraise Your Gold Dues
                 </h2>
-                <p className="text-sm text-slate-700 leading-relaxed font-normal">
+                <p className="text-sm text-stone-700 dark:text-gray-300 leading-relaxed font-normal dark:font-light">
                   SGC Gold follows strict compliance protocols to give you the highest possible payout under legal frameworks. Here is our assessment checklist:
                 </p>
               </div>
@@ -1075,40 +1078,40 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
                   { title: "Live Market Valuation", desc: "Calculations are mapped instantly to today's spot bullion rates with no subjective reductions or arbitrary local markdowns." }
                 ].map((item, index) => (
                   <li key={index} className="flex gap-3">
-                    <div className="flex items-center justify-center w-5 h-5 rounded-full border border-yellow-500/35 shrink-0 bg-amber-500/10 mt-1">
-                      <div className="w-1.5 h-1.5 rounded-full bg-amber-600"></div>
+                    <div className="flex items-center justify-center w-5 h-5 rounded-full border border-amber-600/40 dark:border-yellow-500/35 shrink-0 bg-amber-500/15 mt-1">
+                      <div className="w-1.5 h-1.5 rounded-full bg-amber-700 dark:bg-yellow-400"></div>
                     </div>
                     <div>
-                      <h4 className="text-slate-900 text-xs font-bold uppercase tracking-wider">{item.title}</h4>
-                      <p className="text-slate-700 text-xs leading-relaxed font-normal mt-0.5">{item.desc}</p>
+                      <h4 className="text-stone-900 dark:text-white text-xs font-bold uppercase tracking-wider">{item.title}</h4>
+                      <p className="text-stone-700 dark:text-gray-400 text-xs leading-relaxed font-normal mt-0.5">{item.desc}</p>
                     </div>
                   </li>
                 ))}
               </ul>
 
               {/* Live Indian Standard Market Price Box */}
-              <div className="bg-white border border-[#e5d9c9] rounded-xl overflow-hidden shadow-lg max-w-xl">
-                <div className="bg-[#e4b24f] px-6 py-3.5 text-center">
-                  <h4 className="text-slate-950 font-serif text-xs sm:text-sm font-black tracking-wide leading-none uppercase">
+              <div className="bg-white dark:bg-[#111322] border border-[#e5d9c9] dark:border-yellow-500/20 rounded-xl overflow-hidden shadow-lg max-w-xl">
+                <div className="bg-gradient-to-r from-amber-500 to-yellow-500 px-6 py-3.5 text-center">
+                  <h4 className="text-stone-950 font-serif text-xs sm:text-sm font-black tracking-wide leading-none uppercase">
                     SGC Spot Reference rates
                   </h4>
                 </div>
-                <div className="grid grid-cols-3 divide-x divide-[#e5d9c9] text-center bg-white font-sans text-xs">
+                <div className="grid grid-cols-3 divide-x divide-stone-200 dark:divide-yellow-500/15 text-center bg-white dark:bg-[#111322] font-sans text-xs">
                   <div className="p-4">
-                    <span className="text-slate-500 font-bold block">24K Pure Gold</span>
-                    <span className="text-[#090b11] text-sm sm:text-base font-mono font-black mt-1 block">
+                    <span className="text-stone-500 dark:text-gray-400 font-bold block">24K Pure Gold</span>
+                    <span className="text-stone-950 dark:text-yellow-400 text-sm sm:text-base font-mono font-black mt-1 block">
                       ₹{(liveRates?.['24K'] || GOLD_RATES['24K']).toLocaleString('en-IN')}/g
                     </span>
                   </div>
                   <div className="p-4">
-                    <span className="text-slate-500 font-bold block">22K Jewelry</span>
-                    <span className="text-[#090b11] text-sm sm:text-base font-mono font-black mt-1 block">
+                    <span className="text-stone-500 dark:text-gray-400 font-bold block">22K Jewelry</span>
+                    <span className="text-stone-950 dark:text-emerald-400 text-sm sm:text-base font-mono font-black mt-1 block">
                       ₹{(liveRates?.['22K'] || GOLD_RATES['22K']).toLocaleString('en-IN')}/g
                     </span>
                   </div>
                   <div className="p-4">
-                    <span className="text-slate-500 font-bold block">18K Standard</span>
-                    <span className="text-[#090b11] text-sm sm:text-base font-mono font-black mt-1 block">
+                    <span className="text-stone-500 dark:text-gray-400 font-bold block">18K Standard</span>
+                    <span className="text-stone-950 dark:text-yellow-400 text-sm sm:text-base font-mono font-black mt-1 block">
                       ₹{(liveRates?.['18K'] || GOLD_RATES['18K']).toLocaleString('en-IN')}/g
                     </span>
                   </div>
@@ -1122,61 +1125,61 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
       </section>
 
       {/* 6. APPOINTMENT SLOT BOOKING FORM */}
-      <section id="book-slot" ref={contactRef} className="py-20 bg-[#0b0b12] text-left border-t border-white/5 scroll-mt-20">
+      <section id="book-slot" ref={contactRef} className="py-20 bg-[#FAF7F2] dark:bg-[#0b0b12] text-left border-t border-stone-200 dark:border-white/5 scroll-mt-20 transition-colors duration-300">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           
           <div className="text-center space-y-2 mb-12">
-            <span className="text-xs text-yellow-500 font-bold uppercase tracking-[0.2em]">SGC COVETED VAULTS ASSIST</span>
-            <h2 className="font-serif text-3xl font-bold text-white">Book Your Gold Inspection Slot</h2>
-            <p className="text-xs text-gray-400 max-w-sm mx-auto font-light">Submit details securely below. Our executive will reach out to schedule bank visit or instore assay.</p>
+            <span className="text-xs text-amber-700 dark:text-yellow-500 font-bold uppercase tracking-[0.2em]">SGC COVETED VAULTS ASSIST</span>
+            <h2 className="font-serif text-3xl font-bold text-stone-900 dark:text-white">Book Your Gold Inspection Slot</h2>
+            <p className="text-xs text-stone-600 dark:text-gray-400 max-w-sm mx-auto font-normal dark:font-light">Submit details securely below. Our executive will reach out to schedule bank visit or instore assay.</p>
           </div>
 
-          <div className="bg-[#060608] border border-yellow-500/15 rounded-2xl p-6 sm:p-8 shadow-xl">
+          <div className="bg-white dark:bg-[#060608] border border-stone-200 dark:border-yellow-500/15 rounded-2xl p-6 sm:p-8 shadow-lg dark:shadow-xl">
             <form onSubmit={handleFormSubmit} className="space-y-4">
               
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] text-gray-400 uppercase font-bold tracking-wider">Your Full Name *</label>
+                  <label className="text-[10px] text-stone-600 dark:text-gray-400 uppercase font-bold tracking-wider">Your Full Name *</label>
                   <input
                     type="text"
                     required
                     placeholder="Enter full name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full bg-[#111322] border border-white/5 focus:border-yellow-500/50 rounded p-3 text-xs outline-none text-white transition-colors"
+                    className="w-full bg-[#FAF7F2] dark:bg-[#111322] border border-stone-300 dark:border-white/5 focus:border-amber-600 dark:focus:border-yellow-500/50 rounded p-3 text-xs outline-none text-stone-900 dark:text-white placeholder:text-stone-400 dark:placeholder:text-gray-500 transition-colors"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] text-gray-400 uppercase font-bold tracking-wider">Phone / WhatsApp Number *</label>
+                  <label className="text-[10px] text-stone-600 dark:text-gray-400 uppercase font-bold tracking-wider">Phone / WhatsApp Number *</label>
                   <input
                     type="tel"
                     required
                     placeholder="e.g. +91 9906XXXXXX"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full bg-[#111322] border border-white/5 focus:border-yellow-500/50 rounded p-3 text-xs outline-none text-white transition-colors"
+                    className="w-full bg-[#FAF7F2] dark:bg-[#111322] border border-stone-300 dark:border-white/5 focus:border-amber-600 dark:focus:border-yellow-500/50 rounded p-3 text-xs outline-none text-stone-900 dark:text-white placeholder:text-stone-400 dark:placeholder:text-gray-500 transition-colors"
                   />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] text-gray-400 uppercase font-bold tracking-wider">Remarks / Loan Outstanding Details</label>
+                <label className="text-[10px] text-stone-600 dark:text-gray-400 uppercase font-bold tracking-wider">Remarks / Loan Outstanding Details</label>
                 <textarea
                   rows={4}
                   value={msg}
                   onChange={(e) => setMsg(e.target.value)}
                   placeholder="e.g. I have 45g of gold pledged at Muthoot with 1.2L loan outstanding, please guide me on releasing it and payout surplus."
-                  className="w-full bg-[#111322] border border-white/5 focus:border-yellow-500/50 rounded p-3 text-xs outline-none text-white transition-colors resize-none"
+                  className="w-full bg-[#FAF7F2] dark:bg-[#111322] border border-stone-300 dark:border-white/5 focus:border-amber-600 dark:focus:border-yellow-500/50 rounded p-3 text-xs outline-none text-stone-900 dark:text-white placeholder:text-stone-400 dark:placeholder:text-gray-500 transition-colors resize-none"
                 />
               </div>
 
               <div className="flex flex-col sm:flex-row justify-between items-center gap-4 pt-2">
-                <span className="text-[10px] text-gray-500 text-center sm:text-left">🔒 Encryption active. We never share customer gold ownership details with third parties.</span>
+                <span className="text-[10px] text-stone-500 dark:text-gray-500 text-center sm:text-left">🔒 Encryption active. We never share customer gold ownership details with third parties.</span>
                 
                 <button
                   type="submit"
                   disabled={isSubmitting || submitSuccess}
-                  className="w-full sm:w-auto bg-yellow-500 hover:bg-yellow-400 disabled:opacity-40 text-black px-6 py-3 rounded font-bold text-xs tracking-widest uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full sm:w-auto bg-gradient-to-r from-yellow-500 to-amber-500 hover:from-yellow-400 hover:to-amber-400 disabled:opacity-40 text-stone-950 px-6 py-3 rounded font-bold text-xs tracking-widest uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
                   id="gold-form-submit"
                 >
                   {isSubmitting ? (
@@ -1196,13 +1199,13 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
       </section>
 
       {/* 7. DETAILED FAQS SECTION (JEWEL HOUSE STYLE) */}
-      <section className="py-20 bg-[#060608] text-left border-t border-white/5">
+      <section className="py-20 bg-[#F3EDE2] dark:bg-[#060608] text-left border-t border-stone-200 dark:border-white/5 transition-colors duration-300">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           
           <div className="text-center space-y-2 mb-12">
-            <HelpCircle className="w-8 h-8 text-yellow-500 mx-auto" />
-            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-white">Frequently Asked Questions</h2>
-            <p className="text-xs text-gray-400 font-light">Got questions about gold buying or loan release? Read our guides below.</p>
+            <HelpCircle className="w-8 h-8 text-amber-700 dark:text-yellow-500 mx-auto" />
+            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white">Frequently Asked Questions</h2>
+            <p className="text-xs text-stone-600 dark:text-gray-400 font-normal dark:font-light">Got questions about gold buying or loan release? Read our guides below.</p>
           </div>
 
           <div className="space-y-4">
@@ -1211,18 +1214,18 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
               return (
                 <div 
                   key={index} 
-                  className="border border-[#1f2030] bg-[#0c0d16] rounded-xl overflow-hidden transition-all duration-300"
+                  className="border border-stone-200 dark:border-[#1f2030] bg-white dark:bg-[#0c0d16] rounded-xl overflow-hidden transition-all duration-300 shadow-xs dark:shadow-none"
                 >
                   <button
                     type="button"
                     onClick={() => toggleFaq(index)}
-                    className="w-full flex items-center justify-between p-4 sm:p-5 text-left text-white font-serif font-bold text-sm sm:text-base hover:bg-yellow-500/5 transition-colors cursor-pointer"
+                    className="w-full flex items-center justify-between p-4 sm:p-5 text-left text-stone-900 dark:text-white font-serif font-bold text-sm sm:text-base hover:bg-amber-50/70 dark:hover:bg-yellow-500/5 transition-colors cursor-pointer"
                   >
                     <span>{faq.q}</span>
-                    <ChevronDown className={`w-4 h-4 text-yellow-500 transition-transform duration-300 shrink-0 ml-4 ${isOpen ? 'rotate-180' : ''}`} />
+                    <ChevronDown className={`w-4 h-4 text-amber-700 dark:text-yellow-500 transition-transform duration-300 shrink-0 ml-4 ${isOpen ? 'rotate-180' : ''}`} />
                   </button>
                   {isOpen && (
-                    <div className="p-4 sm:p-5 border-t border-[#1f2030] bg-[#07080f] text-xs sm:text-sm text-gray-300 leading-relaxed font-light animate-slideDown">
+                    <div className="p-4 sm:p-5 border-t border-stone-200 dark:border-[#1f2030] bg-[#FAF7F2] dark:bg-[#07080f] text-xs sm:text-sm text-stone-700 dark:text-gray-300 leading-relaxed font-normal dark:font-light animate-slideDown">
                       {faq.a}
                     </div>
                   )}
@@ -1235,13 +1238,13 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
       </section>
 
       {/* 8. MINI FOOTER SECTION */}
-      <footer className="bg-[#050507] border-t border-yellow-500/10 py-8 text-center text-xs text-gray-500">
+      <footer className="bg-white dark:bg-[#050507] border-t border-stone-200 dark:border-yellow-500/10 py-8 text-center text-xs text-stone-600 dark:text-gray-500 transition-colors duration-300">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-2">
           <p>© {new Date().getFullYear()} SGC Gold division of Salafiya Group of Companies. Licensed gold buying &amp; bank settlement desk.</p>
           <div className="flex justify-center gap-6 text-[10px] flex-wrap mt-2">
             <span>Corporate Offices: Sector 17, Chandigarh | Lal Chowk, Srinagar</span>
             <span>Tel: +91 91863 76081</span>
-            <button onClick={onBackToParent} className="text-yellow-500 font-bold underline hover:text-yellow-400 cursor-pointer">
+            <button onClick={onBackToParent} className="text-amber-800 dark:text-yellow-500 font-bold underline hover:text-amber-950 dark:hover:text-yellow-400 cursor-pointer">
               SGC CORPORATE HOME
             </button>
           </div>
@@ -1269,7 +1272,7 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
             }
             setIsLeadModalOpen(true);
           }}
-          className="gtm-instant-quote-link gtm-track-quote bg-gradient-to-r from-yellow-500 to-amber-500 hover:from-yellow-400 hover:to-amber-400 text-black px-4 py-3 rounded-full font-bold text-xs tracking-wider uppercase shadow-[0_10px_35px_rgba(234,179,8,0.4)] flex items-center gap-2 border border-yellow-300/50 cursor-pointer hover:scale-105 transition-all group no-underline"
+          className="gtm-instant-quote-link gtm-track-quote bg-gradient-to-r from-yellow-500 to-amber-500 hover:from-yellow-400 hover:to-amber-400 text-stone-950 px-4 py-3 rounded-full font-bold text-xs tracking-wider uppercase shadow-[0_10px_35px_rgba(217,119,6,0.4)] flex items-center gap-2 border border-amber-300/60 cursor-pointer hover:scale-105 transition-all group no-underline"
         >
           <div className="w-2.5 h-2.5 rounded-full bg-red-600 animate-ping shrink-0" />
           <Send className="w-3.5 h-3.5" />
