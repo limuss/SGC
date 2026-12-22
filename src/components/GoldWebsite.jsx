@@ -41,8 +41,8 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
 
-  // Accordion FAQ State
-  const [openFaqIndex, setOpenFaqIndex] = useState(null);
+  // Accordion FAQ State (first FAQ open by default for instant crawler/visitor clarity)
+  const [openFaqIndex, setOpenFaqIndex] = useState(0);
 
   // Clipboard link state
   const [copied, setCopied] = useState(false);
@@ -118,50 +118,40 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
       document.head.appendChild(canonicalLink);
     }
 
-    // Set high-converting, concise SEO titles and search descriptions
-    document.title = "SGC Gold Chandigarh – Sell Gold & Pledged Gold Loan Release";
-    descMeta.setAttribute('content', "Sell old gold or release pledged gold loans from Muthoot, Manappuram & banks in Chandigarh, Mohali, Panchkula & Srinagar. Live IBJA rates & instant payout.");
-    keywordsMeta.setAttribute('content', "Gold Loan Chandigarh, Gold Finance Chandigarh, Gold Buyer Chandigarh, Sell Gold Chandigarh, Buy Gold Chandigarh, Gold Loan Settlement Chandigarh, Gold Loan Assistance Chandigarh, Gold Loan Consultant Chandigarh, Gold Valuation Chandigarh, Best Gold Loan Chandigarh, Instant Gold Loan Chandigarh, Gold Financing Chandigarh, Trusted Gold Buyer Chandigarh, Gold Mortgage Chandigarh, Gold Loan Near Me, Gold Buyers Near Me, Sell Old Gold Chandigarh, Best Gold Rate Chandigarh, Gold Finance Company Chandigarh, Gold Settlement Services Chandigarh, Loan Settlement Experts Chandigarh, Gold Loan Closure Chandigarh, Gold Loan Transfer Chandigarh, Srinagar gold buyer, cash for gold Kashmir");
-    ogTitleMeta.setAttribute('content', "SGC Gold Chandigarh – Sell Gold & Pledged Gold Loan Release");
-    ogDescMeta.setAttribute('content', "Release pledged gold loans at Muthoot, Manappuram or banks and sell gold at live IBJA rates with instant payout in Chandigarh, Mohali, Panchkula & Srinagar.");
+    // Set exact local SEO & Google Search Ads Quality Score metadata
+    document.title = "Cash for Gold in Mohali, Chandigarh & Zirakpur | Release Pledged Gold – SGC Gold";
+    descMeta.setAttribute('content', "Sell old or broken gold for instant cash and release pledged bank gold loans in Sector 70 Mohali, Chandigarh & Zirakpur. Free XRF purity test, zero melting & instant bank transfer at SGC Gold.");
+    keywordsMeta.setAttribute('content', "cash for gold mohali, cash for gold chandigarh, cash for gold zirakpur, sell gold in mohali, sell gold in chandigarh, sell gold in zirakpur, sell gold near me, cash for gold near me, old gold buyer mohali, old gold buyer chandigarh, second hand gold jewellery buyers, instant cash against gold, release pledged gold mohali, release pledged gold chandigarh, release pledged gold zirakpur, bank gold loan settlement, sell pledged gold, gold loan release service, Sector 70 Mohali gold buyer, Jubilee Walk Mohali");
+    ogTitleMeta.setAttribute('content', "Cash for Gold in Mohali, Chandigarh & Zirakpur | Release Pledged Gold – SGC Gold");
+    ogDescMeta.setAttribute('content', "Sell old or broken gold for instant cash and release pledged bank gold loans in Sector 70 Mohali, Chandigarh & Zirakpur. Free XRF purity test, zero melting & instant bank transfer at SGC Gold.");
     ogUrlMeta.setAttribute('content', "https://www.sgcindia.org/");
     canonicalLink.setAttribute('href', "https://www.sgcindia.org/");
 
-    // Schema Markup
+    // Structured Data Schema Markup (LocalBusiness + FAQPage)
     const schema = {
       "@context": "https://schema.org",
       "@graph": [
         {
-          "@type": "FinancialService",
-          "@id": "https://www.sgcindia.org/#gold-financialservice",
-          "name": "SGC Gold Buying & Pledged Gold Loan Settlement Desk",
-          "description": "SGC Gold is the Chandigarh Tricity and Srinagar region's premier gold buyer and finance consultancy, specializing in releasing pledged gold loans from Muthoot, Manappuram, IIFL and commercial banks, with XRF spectrometer testing.",
+          "@type": "LocalBusiness",
+          "@id": "https://www.sgcindia.org/#sgc-gold-localbusiness",
+          "name": "SGC Gold",
+          "description": "SGC Gold buys old gold jewellery, broken gold ornaments, coins, bars, and scrap gold for instant cash and settles bank and NBFC pledged gold loans in Sector 70 Mohali, Chandigarh, Zirakpur, Kharar, and Panchkula with free German XRF purity testing and zero melting.",
           "url": "https://www.sgcindia.org/",
           "telephone": "+919186376081",
           "priceRange": "₹₹₹",
           "image": "https://www.sgcindia.org/og-sgc-gold.jpg",
-          "address": [
-            {
-              "@type": "PostalAddress",
-              "streetAddress": "Sector 17 Commercial Area",
-              "addressLocality": "Chandigarh",
-              "addressRegion": "Chandigarh Tricity",
-              "postalCode": "160017",
-              "addressCountry": "IN"
-            },
-            {
-              "@type": "PostalAddress",
-              "streetAddress": "Lal Chowk",
-              "addressLocality": "Srinagar",
-              "addressRegion": "Jammu & Kashmir",
-              "postalCode": "190001",
-              "addressCountry": "IN"
-            }
-          ],
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "Office No. 412, 4th Floor, Jubilee Walk, Near Sohana Sahib Gurudwara, Sector 70",
+            "addressLocality": "Mohali",
+            "addressRegion": "Chandigarh",
+            "postalCode": "160071",
+            "addressCountry": "IN"
+          },
           "geo": {
             "@type": "GeoCoordinates",
-            "latitude": "30.7333",
-            "longitude": "76.7794"
+            "latitude": 30.6924,
+            "longitude": 76.7131
           },
           "openingHoursSpecification": {
             "@type": "OpeningHoursSpecification",
@@ -177,57 +167,38 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
             "closes": "19:00"
           },
           "areaServed": [
-            {
-              "@type": "AdministrativeArea",
-              "name": "Chandigarh"
-            },
-            {
-              "@type": "AdministrativeArea",
-              "name": "Mohali"
-            },
-            {
-              "@type": "AdministrativeArea",
-              "name": "Panchkula"
-            },
-            {
-              "@type": "AdministrativeArea",
-              "name": "Zirakpur"
-            },
-            {
-              "@type": "AdministrativeArea",
-              "name": "Tricity Region"
-            },
-            {
-              "@type": "AdministrativeArea",
-              "name": "Srinagar"
-            }
+            { "@type": "City", "name": "Mohali" },
+            { "@type": "City", "name": "Chandigarh" },
+            { "@type": "City", "name": "Zirakpur" },
+            { "@type": "City", "name": "Kharar" },
+            { "@type": "City", "name": "Panchkula" }
           ],
           "hasOfferCatalog": {
             "@type": "OfferCatalog",
-            "name": "SGC Gold Solutions",
+            "name": "SGC Gold Services",
             "itemListElement": [
               {
                 "@type": "Offer",
                 "itemOffered": {
                   "@type": "Service",
-                  "name": "Pledged Gold Loan Settlement & Release",
-                  "description": "We pay off outstanding principal and high interest gold loan balances at Muthoot, Manappuram, IIFL, or nationalized banks on your behalf, release the mortgaged gold ornaments, and return the maximum cash surplus instantly."
+                  "name": "Cash for Old Gold",
+                  "description": "Sell old gold jewellery, broken ornaments, damaged rings, chains, bangles, hallmarked and non-hallmarked gold, coins, biscuits, bars, and scrap gold at live 24K, 22K, and 18K market rates with free German XRF purity testing."
                 }
               },
               {
                 "@type": "Offer",
                 "itemOffered": {
                   "@type": "Service",
-                  "name": "Instant Cash For Gold Ornaments",
-                  "description": "Transparent gold purchasing for old, damaged, or scrap gold jewelry at real-time market-leading spot bullion rates."
+                  "name": "Release Pledged Gold",
+                  "description": "Release pledged gold in Mohali, Chandigarh, Zirakpur, Kharar, and Panchkula with transparent German XRF purity testing and instant cash, UPI, IMPS, or RTGS bank transfer."
                 }
               },
               {
                 "@type": "Offer",
                 "itemOffered": {
                   "@type": "Service",
-                  "name": "Computerized XRF Spectrometer Assay Verification",
-                  "description": "Non-destructive purity scanning using advanced German spectrometer technology for 100% accurate results with zero weight or melting loss."
+                  "name": "Bank Gold Loan Settlement",
+                  "description": "Direct bank and NBFC gold loan settlement at Muthoot, Manappuram, IIFL, SBI, HDFC, and local banks to stop high interest and release pledged gold ornaments the same day."
                 }
               }
             ]
@@ -235,30 +206,46 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
         },
         {
           "@type": "FAQPage",
-          "@id": window.location.origin + "/?division=gold#faq",
+          "@id": "https://www.sgcindia.org/#sgc-gold-faq",
           "mainEntity": [
             {
               "@type": "Question",
-              "name": "How does gold loan settlement work in Chandigarh Tricity?",
+              "name": "Where can I sell old gold for instant cash in Sector 70 Mohali?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "SGC Gold provides an ethical alternative to auction foreclosures. When your gold is pledged with lenders (like Muthoot Finance, Manappuram Finance, IIFL, or banks) and interest is mounting, our executive accompanies you to the branch, settles all outstanding bank dues, releases the physical gold ornaments, tests them via our non-destructive XRF spectrometer, and pays you the remaining valuation balance in instant cash, UPI, or bank transfer."
+                "text": "You can sell old gold for instant cash at SGC Gold, Office No. 412, 4th Floor, Jubilee Walk, Near Sohana Sahib Gurudwara, Sector 70, Mohali, Chandigarh - 160071, or call +91 91863 76081 for a free gold valuation based on live 24K, 22K, and 18K market rates with instant cash, UPI, IMPS, or RTGS payout."
               }
             },
             {
               "@type": "Question",
-              "name": "Where can I get the best rate to sell old gold in Chandigarh, Mohali, or Panchkula?",
+              "name": "How do I release pledged gold from a bank or finance company in Chandigarh & Mohali?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "SGC Gold offers top-value payouts based on real-time daily spot gold prices. By utilizing computerized German spectrometer purity analysis instead of outdated acid scratch testing, we prevent any melting or weight loss deductions, ensuring you receive the absolute highest valuation for your 24k, 22k, 18k, or 14k gold in the Tricity region."
+                "text": "Share your bank or NBFC pledge receipt from Muthoot, Manappuram, IIFL, SBI, HDFC, or any local bank with SGC Gold. Our executive accompanies you to the branch, settles your outstanding gold loan directly, tests the released gold using our German XRF karatmeter, and pays you the remaining surplus immediately."
               }
             },
             {
               "@type": "Question",
-              "name": "What are the service charges for releasing pledged gold loan accounts?",
+              "name": "Do you melt gold jewellery during purity testing?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "SGC Gold charges a transparent flat fee of only 3% as a handling and processing service charge on the absolute gross value of your gold. There are absolutely no hidden administrative fees, melt fees, or weight deduction penalties, giving you the best possible financial outcome."
+                "text": "No. SGC Gold uses non-destructive German XRF karatmeter purity testing right in front of you. There is zero melting, zero weight loss, and zero hidden deductions during your free purity check."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "What documents are required to sell gold for cash in Mohali?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Sellers aged 21+ only need simple PAN and Aadhaar KYC verification. If you are releasing pledged gold from a bank or NBFC, please also bring your original loan pledge ticket."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Can I sell broken or non-hallmarked gold jewellery?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. SGC Gold buys old gold jewellery, broken gold ornaments, damaged rings, chains, and bangles, hallmarked and non-hallmarked gold, as well as gold coins, biscuits, bars, and scrap gold at transparent live market rates."
               }
             }
           ]
@@ -402,24 +389,24 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
 
   const faqs = [
     {
-      q: "What is Pledged Gold Loan Settlement in Chandigarh Tricity or Srinagar?",
-      a: "If your gold ornaments are locked or mortgaged with local gold loan companies, banks, or NBFCs like Muthoot Finance, Manappuram Finance, or IIFL in Chandigarh, Mohali, Panchkula, Zirakpur, or Srinagar, and you are trapped under high interest, SGC Gold offers professional clearance services. Our designated executive accompanies you to the bank branch, settles your entire outstanding dues on your behalf, releases your physical gold, tests it via a computerized German spectrometer, and pays you the high remaining cash surplus on the spot."
+      q: "Where can I sell old gold for instant cash in Sector 70 Mohali?",
+      a: "You can visit SGC Gold at Office No. 412, 4th Floor, Jubilee Walk, Near Sohana Sahib Gurudwara, Sector 70, Mohali, Chandigarh - 160071, or call +91 91863 76081. We provide a free gold valuation at live 24K, 22K, and 18K market rates with instant cash, UPI, IMPS, or RTGS same-day bank transfer and zero hidden deductions."
     },
     {
-      q: "Who is the most trusted Gold Buyer in Chandigarh and the Tricity region?",
-      a: "SGC Gold is recognized as a premier trusted gold buyer in Chandigarh, Mohali, Panchkula, and Zirakpur. By using advanced non-destructive X-Ray Fluorescence (XRF) spectrometer scanners instead of outdated acid scratch methods, we ensure zero weight loss or melting deductions. You receive the absolute highest valuation for your jewelry according to the day's live spot rates."
+      q: "How do I release pledged gold from a bank or finance company in Chandigarh & Mohali?",
+      a: "Bring or share your gold loan pledge ticket from Muthoot, Manappuram, IIFL, SBI, HDFC, or any local bank across Mohali, Chandigarh, Zirakpur, Kharar, or Panchkula. An SGC Gold executive accompanies you to the lender branch, settles your outstanding bank gold loan directly, tests your released gold on our German XRF karatmeter, and pays you the remaining surplus immediately."
     },
     {
-      q: "What documents are required to sell gold or close a gold loan?",
-      a: "To ensure absolute compliance with guidelines in Chandigarh & Srinagar, sellers must be 21+ years old and provide: (1) Aadhaar Card or Passport for local address verification, (2) PAN Card for tax compliance, (3) The original purchase invoice of your jewelry if available, and (4) The original pledge receipt or pawn ticket issued by your lender."
+      q: "Do you melt gold jewellery during purity testing?",
+      a: "No. SGC Gold uses non-destructive German XRF karatmeter purity testing right in front of you. Your jewellery is never melted, scraped, or acid-damaged—guaranteeing zero melting weight loss and an accurate digital purity reading in under a minute."
     },
     {
-      q: "Are there any hidden fees or deductions at SGC Gold desk?",
-      a: "No, we follow a strictly transparent pricing policy. SGC Gold charges a nominal processing and service fee of only 3% on the gross value of your gold. Unlike local jewelers, we do not apply hidden melting charges, stone weight deductions, or standard custom discounts, resulting in the maximum cash surplus payout."
+      q: "What documents are required to sell gold for cash in Mohali?",
+      a: "Sellers aged 21+ only need simple PAN and Aadhaar KYC verification. If you are using our gold loan release service to settle a pledged bank or NBFC gold loan, please also carry your original pledge receipt."
     },
     {
-      q: "How can I check the live gold loan release value before visiting?",
-      a: "You can use our online Live Gold Loan Surplus Estimator above. Enter the weight of your ornaments, select the purity, and enter your outstanding loan amount. The calculator will estimate the current gross value and show you the exact cash surplus you will take home."
+      q: "Can I sell broken or non-hallmarked gold jewellery?",
+      a: "Yes. SGC Gold buys old gold jewellery, broken gold ornaments, damaged rings, chains, and bangles, hallmarked and non-hallmarked gold, as well as gold coins, gold biscuits, gold bars, and scrap gold for instant cash at live market rates."
     }
   ];
 
@@ -442,16 +429,16 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
             <div className="relative w-8 h-8 flex items-center justify-center hidden xs:flex shrink-0">
               <img 
                 src={sgcLogo} 
-                alt="SGC Logo" 
+                alt="SGC Gold Logo – Cash for Gold & Pledged Gold Release in Sector 70 Mohali" 
                 referrerPolicy="no-referrer"
                 className="absolute w-10 h-10 max-w-none object-contain" 
               />
             </div>
             <div>
               <div className="flex items-center gap-1 leading-none">
-                <span className="font-serif font-black text-sm tracking-wide text-amber-800 dark:text-yellow-500">SGC GOLD BUYERS</span>
+                <span className="font-serif font-black text-sm tracking-wide text-amber-800 dark:text-yellow-500">SGC GOLD</span>
               </div>
-              <span className="text-[8px] text-stone-500 dark:text-gray-400 font-sans tracking-[0.18em] leading-none uppercase block mt-0.5">Pledge Release &amp; Spot Cash Desk</span>
+              <span className="text-[8px] text-stone-500 dark:text-gray-400 font-sans tracking-[0.18em] leading-none uppercase block mt-0.5">Sector 70 Mohali · Cash for Gold &amp; Pledge Release</span>
             </div>
           </div>
 
@@ -506,12 +493,13 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
             </a>
 
             <a
-              href="tel:9186376081"
+              href="tel:+919186376081"
               className="text-xs bg-white dark:bg-[#111322] hover:bg-amber-50 dark:hover:bg-yellow-500/10 text-amber-800 dark:text-yellow-500 hover:text-amber-900 dark:hover:text-yellow-400 px-3 py-2 rounded font-bold tracking-wider transition-all flex items-center gap-1.5 border border-stone-300 dark:border-yellow-500/30 shadow-xs dark:shadow-none"
               id="gold-call-support"
+              aria-label="Call SGC Gold at +91 91863 76081"
             >
               <Phone className="w-3.5 h-3.5" />
-              <span className="font-mono hidden sm:inline">91863 76081</span>
+              <span className="font-mono hidden sm:inline">+91 91863 76081</span>
               <span className="font-mono sm:hidden">CALL</span>
             </a>
           </div>
@@ -546,12 +534,11 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
             </div>
 
             <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-black text-stone-900 dark:text-white leading-tight">
-              Best Price For Your Gold — <br />
-              <span className="text-amber-700 dark:text-yellow-500 italic font-medium">Settle &amp; Release Pledged Gold Loans Instantly</span>
+              Instant Cash for Gold &amp; <span className="text-amber-700 dark:text-yellow-500 italic font-medium">Pledged Gold Loan Settlement</span> in Mohali, Chandigarh &amp; Zirakpur
             </h1>
 
             <p className="text-sm sm:text-base text-stone-700 dark:text-gray-300 leading-relaxed font-normal dark:font-light">
-              Are you paying heavy compound interest rates on your mortgaged gold? Don't lose your family heirloom ornaments to auction foreclosures. <strong className="text-stone-900 dark:text-white font-semibold">SGC Gold</strong> is Chandigarh &amp; Srinagar's most trusted gold buyer and gold loan settlement expert. We clear your outstanding gold loan at Muthoot Finance, Manappuram, IIFL or commercial banks in Chandigarh, Mohali, Panchkula, Zirakpur &amp; Srinagar, recover your ornaments, assay them via computerized German spectrometer, and pay you the remaining cash surplus instantly.
+              Looking for <strong className="text-stone-900 dark:text-white font-semibold">cash for gold in Mohali, Chandigarh, or Zirakpur</strong>, or need to release pledged gold before rising bank interest eats into your equity? <strong className="text-stone-900 dark:text-white font-semibold">SGC Gold</strong> in Sector 70 Mohali (Jubilee Walk, Near Sohana Sahib Gurudwara) exclusively buys old gold jewellery, broken gold ornaments, coins, bars, and scrap gold, and settles bank and NBFC gold loans at Muthoot, Manappuram, IIFL, SBI, HDFC, and local banks—with free non-destructive German XRF karatmeter purity testing, zero melting weight loss, and instant cash, UPI, IMPS, or RTGS bank transfer.
             </p>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-4 border-y border-stone-300/80 dark:border-yellow-500/10">
@@ -625,7 +612,7 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
             <div className="relative w-full max-w-[420px] aspect-[4/5] rounded-xl overflow-hidden border border-stone-300 dark:border-yellow-500/20 shadow-xl dark:shadow-2xl">
               <img
                 src={sgcGold}
-                alt="SGC Certified Gold Buyers - Computerized Purity Testing & Mortgaged Gold Loan Release Desk"
+                alt="SGC Gold Sector 70 Mohali – Cash for Old Gold in Mohali, Chandigarh & Zirakpur with German XRF Purity Testing & Pledged Gold Release"
                 referrerPolicy="no-referrer"
                 fetchPriority="high"
                 decoding="async"
@@ -633,9 +620,9 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-stone-950/90 via-stone-950/20 to-transparent flex flex-col justify-end p-6">
                 <div className="bg-stone-950/85 dark:bg-[#0c0d16]/90 backdrop-blur-md p-4 rounded border border-yellow-500/25">
-                  <span className="text-[9px] text-yellow-400 font-bold tracking-widest uppercase block">ESTABLISHED TRUST</span>
-                  <h3 className="font-serif text-base font-bold text-white leading-tight mt-1">Chandigarh &amp; Srinagar Vault Centers</h3>
-                  <p className="text-[10px] text-gray-300 font-sans mt-1 leading-normal">Serving Chandigarh Tricity &amp; Jammu Kashmir with secure high-density vaults and digital spectrometer assay verification.</p>
+                  <span className="text-[9px] text-yellow-400 font-bold tracking-widest uppercase block">SECTOR 70 MOHALI · JUBILEE WALK</span>
+                  <h3 className="font-serif text-base font-bold text-white leading-tight mt-1">SGC Gold Valuation &amp; Pledge Release Desk</h3>
+                  <p className="text-[10px] text-gray-300 font-sans mt-1 leading-normal">Office No. 412, 4th Floor, Jubilee Walk, Near Sohana Sahib Gurudwara, Sector 70, Mohali — Serving Mohali, Chandigarh, Zirakpur, Kharar &amp; Panchkula.</p>
                 </div>
               </div>
             </div>
@@ -696,10 +683,10 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           
           <div className="text-center space-y-2 mb-16">
-            <span className="text-amber-700 dark:text-yellow-500 text-xs font-bold tracking-[0.25em] uppercase">PLEDGED GOLD SETTLEMENT SERVICE</span>
-            <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-black text-stone-900 dark:text-white">How SGC Gold Releases Your Pledged Gold Ornaments</h2>
+            <span className="text-amber-700 dark:text-yellow-500 text-xs font-bold tracking-[0.25em] uppercase">BANK &amp; NBFC GOLD LOAN RELEASE SERVICE</span>
+            <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-black text-stone-900 dark:text-white">Release Pledged Gold &amp; Settle Bank / NBFC Gold Loans Instantly</h2>
             <p className="text-xs sm:text-sm text-stone-600 dark:text-gray-400 max-w-2xl mx-auto font-normal dark:font-light">
-              Are you trapped under high interest gold loans at national banks or financial institutions? SGC Gold helps you release your pledged gold ornaments with 100% transparency and pays you the high remaining cash surplus.
+              Need to release pledged gold in Mohali, release pledged gold in Chandigarh, or release pledged gold in Zirakpur? SGC Gold handles same-day bank gold loan settlement at Muthoot, Manappuram, IIFL, SBI, HDFC, and local banks so you can sell pledged gold transparently and take home maximum cash surplus.
             </p>
           </div>
 
@@ -708,9 +695,9 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
               <div className="w-12 h-12 rounded bg-amber-500/10 border border-amber-600/20 dark:border-yellow-500/20 flex items-center justify-center text-amber-700 dark:text-yellow-500">
                 <FileText className="w-6 h-6" />
               </div>
-              <h3 className="font-serif text-lg font-bold text-amber-800 dark:text-yellow-400">Step 1: Evaluation &amp; Booking</h3>
+              <h3 className="font-serif text-lg font-bold text-amber-800 dark:text-yellow-400">Step 1: Free Gold Valuation &amp; Loan Check</h3>
               <p className="text-xs text-stone-600 dark:text-gray-300 leading-relaxed font-normal dark:font-light">
-                Visit our Chandigarh Sector 17 vaults, Lal Chowk vaults, or submit our online estimator. Provide your bank gold loan document (pledge letter). SGC specialists will estimate the current gross value of your ornaments based on spot bullion rates and calculate your potential cash surplus.
+                Visit SGC Gold at Office No. 412, 4th Floor, Jubilee Walk, Sector 70, Mohali, or submit our online surplus estimator with your pledge ticket. We calculate your live market gold rate (24K, 22K, 18K) and estimated net payout upfront with zero hidden deductions.
               </p>
             </div>
 
@@ -718,9 +705,9 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
               <div className="w-12 h-12 rounded bg-amber-500/10 border border-amber-600/20 dark:border-yellow-500/20 flex items-center justify-center text-amber-700 dark:text-yellow-500">
                 <Shield className="w-6 h-6" />
               </div>
-              <h3 className="font-serif text-lg font-bold text-amber-800 dark:text-yellow-400">Step 2: Bank Dues Settlement</h3>
+              <h3 className="font-serif text-lg font-bold text-amber-800 dark:text-yellow-400">Step 2: Direct Bank / NBFC Loan Settlement</h3>
               <p className="text-xs text-stone-600 dark:text-gray-300 leading-relaxed font-normal dark:font-light">
-                Our designated professional executive will accompany you to the bank/NBFC (Muthoot, Manappuram, IIFL, etc.). SGC pays off your complete outstanding loan amount, collects the physical gold ornaments in your presence, and seals them securely.
+                Our verified executive accompanies you to your branch (Muthoot, Manappuram, IIFL, SBI, HDFC, or local banks across Mohali, Chandigarh, and Zirakpur), settles your outstanding gold loan directly, and releases your ornaments safely in your presence.
               </p>
             </div>
 
@@ -728,9 +715,9 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
               <div className="w-12 h-12 rounded bg-amber-500/10 border border-amber-600/20 dark:border-yellow-500/20 flex items-center justify-center text-amber-700 dark:text-yellow-500">
                 <Award className="w-6 h-6" />
               </div>
-              <h3 className="font-serif text-lg font-bold text-amber-800 dark:text-yellow-400">Step 3: Assay &amp; Cash Surplus</h3>
+              <h3 className="font-serif text-lg font-bold text-amber-800 dark:text-yellow-400">Step 3: XRF Purity Check &amp; Instant Payout</h3>
               <p className="text-xs text-stone-600 dark:text-gray-300 leading-relaxed font-normal dark:font-light">
-                We bring the gold back to our corporate desk. Purity is scanned via the XRF spectrometer in 1 minute with 100% computer precision. SGC deducts the cleared loan amount and a flat 3% service charge, paying you the rest instantly in cash or bank transfer.
+                Back at our Sector 70 Mohali desk, we perform a non-destructive German XRF karatmeter purity test in front of you, deduct only the cleared loan amount and flat transparent service fee, and pay the balance via instant cash, UPI, IMPS, or RTGS same-day bank transfer.
               </p>
             </div>
           </div>
@@ -740,29 +727,29 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
             <div className="lg:col-span-7 space-y-4">
               <div className="inline-flex items-center gap-1.5 text-amber-800 dark:text-yellow-500 text-xs font-bold tracking-wider uppercase bg-amber-500/10 px-2.5 py-1 rounded">
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Spectrometer Technology vs Acid Testing</span>
+                <span>German XRF Karatmeter vs Acid Testing</span>
               </div>
-              <h3 className="font-serif text-xl sm:text-2xl font-black text-stone-900 dark:text-white">Why Computerized German Assay Testing is Crucial</h3>
+              <h2 className="font-serif text-xl sm:text-2xl lg:text-3xl font-black text-stone-900 dark:text-white leading-tight">100% Transparent German XRF Gold Purity Testing (Zero Melting)</h2>
               <p className="text-xs sm:text-sm text-stone-600 dark:text-gray-300 leading-relaxed font-normal dark:font-light">
-                Traditional gold buyers and local jewelers use nitric acid on stone (Kasauti) or melt your gold. This alters your jewelry and results in high melting weight losses (often costing you 5% to 15% of your gold value). 
+                Traditional local shops often scratch jewellery with nitric acid or melt ornaments before making an offer—causing irreversible damage and 5% to 15% melting losses.
               </p>
               <p className="text-xs sm:text-sm text-stone-600 dark:text-gray-300 leading-relaxed font-normal dark:font-light">
-                At SGC, our computerized XRF spectrometer uses advanced X-ray scans. It is non-destructive, causes <strong className="text-stone-900 dark:text-white">zero weight loss</strong>, <strong className="text-stone-900 dark:text-white">zero melting damage</strong>, and reads accurate metal composition percentages inside 60 seconds.
+                At <strong className="text-stone-900 dark:text-white">SGC Gold</strong>, every free gold valuation uses computerized <strong className="text-stone-900 dark:text-white">German XRF karatmeter purity testing</strong>. This non-destructive purity check causes <strong className="text-stone-900 dark:text-white">zero melting weight loss</strong>, preserves your ornaments completely, and displays exact 24K, 22K, or 18K purity right in front of your eyes in 60 seconds.
               </p>
             </div>
             <div className="lg:col-span-5 grid grid-cols-1 gap-3 font-sans">
               <div className="bg-[#FAF7F2] dark:bg-[#06060a] p-4 rounded border border-emerald-600/20 dark:border-emerald-500/10 flex gap-3">
                 <Check className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
                 <div>
-                  <h4 className="text-xs font-bold text-stone-900 dark:text-white uppercase tracking-wider">SGC Spectrometer Scan</h4>
-                  <p className="text-[11px] text-stone-600 dark:text-gray-400 mt-0.5">100% digital precision, zero melting loss, done in front of your eyes within 1 minute.</p>
+                  <h3 className="text-xs font-bold text-stone-900 dark:text-white uppercase tracking-wider">SGC Gold German XRF Karatmeter</h3>
+                  <p className="text-[11px] text-stone-600 dark:text-gray-400 mt-0.5">Non-destructive purity check, zero melting weight loss, free gold valuation in 60 seconds with zero hidden deductions.</p>
                 </div>
               </div>
               <div className="bg-[#FAF7F2] dark:bg-[#06060a] p-4 rounded border border-red-600/20 dark:border-red-500/10 flex gap-3">
                 <span className="text-red-600 dark:text-red-500 text-sm font-bold shrink-0 mt-0.5">✕</span>
                 <div>
-                  <h4 className="text-xs font-bold text-stone-900 dark:text-white uppercase tracking-wider">Archaic Local Acid/Melting</h4>
-                  <p className="text-[11px] text-stone-600 dark:text-gray-400 mt-0.5">Damages jewelry, causes 5% to 15% arbitrary melting deductions, completely subjective.</p>
+                  <h3 className="text-xs font-bold text-stone-900 dark:text-white uppercase tracking-wider">Traditional Acid / Melting Checks</h3>
+                  <p className="text-[11px] text-stone-600 dark:text-gray-400 mt-0.5">Damages gold jewellery, causes 5% to 15% arbitrary melting deductions, and undervalues old or broken gold.</p>
                 </div>
               </div>
             </div>
@@ -786,10 +773,10 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             
             <div className="lg:col-span-5 space-y-5">
-              <span className="text-xs text-amber-700 dark:text-yellow-500 tracking-[0.25em] font-bold block uppercase">PROFESSIONAL CALCULATOR</span>
-              <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-black text-stone-900 dark:text-white leading-tight">Interactive Gold Loan Release Calculator</h2>
+              <span className="text-xs text-amber-700 dark:text-yellow-500 tracking-[0.25em] font-bold block uppercase">FREE LIVE GOLD VALUATION CALCULATOR</span>
+              <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-black text-stone-900 dark:text-white leading-tight">Trusted Old Gold Buyer in Sector 70 Mohali &amp; Tricity</h2>
               <p className="text-xs sm:text-sm text-stone-600 dark:text-gray-300 leading-relaxed font-normal dark:font-light">
-                Calculate the surplus payout you will receive from SGC Gold after we pay off your bank loan. Choose the weight, purity, and input your outstanding loan amount below to see the transparent math.
+                Whether you want to sell gold in Mohali, sell gold in Chandigarh, or sell gold in Zirakpur, SGC Gold is your trusted old gold buyer and second hand gold jewellery buyer for instant cash against gold. Calculate your live 24K, 22K, or 18K payout or pledged bank loan release surplus below—settled with simple PAN &amp; Aadhaar KYC and zero hidden deductions.
               </p>
 
               <div className="p-4 rounded-xl bg-white dark:bg-[#0f121d] border border-stone-200 dark:border-yellow-500/20 shadow-sm dark:shadow-none text-xs space-y-2.5">
@@ -1051,7 +1038,7 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
               <div className="relative aspect-[1.1] rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(112,98,82,0.18)] dark:shadow-2xl border border-[#e5d9c9] dark:border-yellow-500/20">
                 <img
                   src={elderlyLadyGold}
-                  alt="Gold Jewellery Verification & Computerized Assaying - SGC Gold Buyers Chandigarh, Mohali, Panchkula & Srinagar"
+                  alt="Sell Old Gold Jewellery & Broken Gold Ornaments for Instant Cash at SGC Gold Sector 70 Mohali with German XRF Purity Testing"
                   referrerPolicy="no-referrer"
                   loading="lazy"
                   decoding="async"
@@ -1063,28 +1050,28 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
             {/* Right Column: Detailed checklists */}
             <div className="lg:col-span-7 space-y-6">
               <div className="space-y-3">
-                <span className="text-amber-800 dark:text-yellow-500 text-xs font-bold tracking-[0.25em] block uppercase">COMPLIANCE &amp; STANDARDS</span>
+                <span className="text-amber-800 dark:text-yellow-500 text-xs font-bold tracking-[0.25em] block uppercase">WHAT SGC GOLD BUYS FOR INSTANT CASH</span>
                 <h2 className="font-serif text-3xl sm:text-4xl font-black text-stone-900 dark:text-white tracking-tight leading-tight">
-                  How We Appraise Your Gold Dues
+                  Sell Old Gold Jewellery, Broken Gold, Coins &amp; Bars for Instant Cash
                 </h2>
                 <p className="text-sm text-stone-700 dark:text-gray-300 leading-relaxed font-normal dark:font-light">
-                  SGC Gold follows strict compliance protocols to give you the highest possible payout under legal frameworks. Here is our assessment checklist:
+                  SGC Gold exclusively buys gold and settles pledged gold loans—we do not sell retail jewellery. Searching for cash for gold near me or reliable old gold buyers in Mohali and Chandigarh? Bring any of the following items for a free gold valuation and same-day bank transfer:
                 </p>
               </div>
 
               <ul className="space-y-3.5">
                 {[
-                  { title: "Physical Verification", desc: "Ornaments are checked for gross weights on Class-I digital balances calibrated to Indian metrology standards." },
-                  { title: "Spectrometer XRF Reading", desc: "Non-destructive computerized scanning determines gold composition down to karats (18K, 22K, 24K)." },
-                  { title: "Deduction of Stone Weight", desc: "If ornaments contain heavy stones or gems, their actual weight is transparently deducted so you are paid exactly for the gold." },
-                  { title: "Live Market Valuation", desc: "Calculations are mapped instantly to today's spot bullion rates with no subjective reductions or arbitrary local markdowns." }
+                  { title: "Old Gold Jewellery & Second Hand Ornaments", desc: "Sell old gold jewellery, family heirlooms, bridal sets, necklaces, earrings, and second hand gold ornaments at today's live 24K, 22K, and 18K market gold rate." },
+                  { title: "Broken Gold, Damaged Rings, Chains & Bangles", desc: "We buy broken gold ornaments, damaged rings, chains, bangles, tangled pieces, and scrap gold with zero melting weight loss during German XRF purity testing." },
+                  { title: "Hallmarked & Non-Hallmarked Gold", desc: "Whether BIS hallmarked or old non-hallmarked jewellery without a bill, our non-destructive German XRF karatmeter verifies exact karat purity in front of you." },
+                  { title: "Gold Coins, Gold Biscuits, Gold Bars & Scrap Gold", desc: "Instant cash, UPI, IMPS, or RTGS same-day bank transfer for 24K gold coins, minted gold biscuits, bullion gold bars, and scrap gold with simple PAN & Aadhaar KYC." }
                 ].map((item, index) => (
                   <li key={index} className="flex gap-3">
                     <div className="flex items-center justify-center w-5 h-5 rounded-full border border-amber-600/40 dark:border-yellow-500/35 shrink-0 bg-amber-500/15 mt-1">
                       <div className="w-1.5 h-1.5 rounded-full bg-amber-700 dark:bg-yellow-400"></div>
                     </div>
                     <div>
-                      <h4 className="text-stone-900 dark:text-white text-xs font-bold uppercase tracking-wider">{item.title}</h4>
+                      <h3 className="text-stone-900 dark:text-white text-xs font-bold uppercase tracking-wider">{item.title}</h3>
                       <p className="text-stone-700 dark:text-gray-400 text-xs leading-relaxed font-normal mt-0.5">{item.desc}</p>
                     </div>
                   </li>
@@ -1130,10 +1117,25 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
       <section id="book-slot" ref={contactRef} className="py-20 bg-[#FAF7F2] dark:bg-[#0b0b12] text-left border-t border-stone-200 dark:border-white/5 scroll-mt-20 transition-colors duration-300">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           
-          <div className="text-center space-y-2 mb-12">
-            <span className="text-xs text-amber-700 dark:text-yellow-500 font-bold uppercase tracking-[0.2em]">SGC COVETED VAULTS ASSIST</span>
-            <h2 className="font-serif text-3xl font-bold text-stone-900 dark:text-white">Book Your Gold Inspection Slot</h2>
-            <p className="text-xs text-stone-600 dark:text-gray-400 max-w-sm mx-auto font-normal dark:font-light">Submit details securely below. Our executive will reach out to schedule bank visit or instore assay.</p>
+          <div className="text-center space-y-3 mb-10">
+            <span className="text-xs text-amber-700 dark:text-yellow-500 font-bold uppercase tracking-[0.2em]">SECTOR 70 MOHALI · TRICITY GOLD DESK</span>
+            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white">Cash for Gold Near You: Mohali, Chandigarh, Zirakpur, Kharar &amp; Panchkula</h2>
+            <p className="text-xs sm:text-sm text-stone-600 dark:text-gray-400 max-w-2xl mx-auto font-normal dark:font-light leading-relaxed">
+              Searching for <strong className="text-stone-800 dark:text-gray-200">sell gold near me</strong> or <strong className="text-stone-800 dark:text-gray-200">cash for gold near me</strong>? Visit <strong className="text-stone-800 dark:text-gray-200">SGC Gold</strong> in Sahibzada Ajit Singh Nagar (160071)—conveniently located for visitors from Sector 70 Mohali, Chandigarh, Zirakpur, Kharar, and Panchkula. Book a private XRF valuation slot or bank gold loan release visit below.
+            </p>
+            <div className="inline-flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-2 text-xs text-stone-700 dark:text-gray-300">
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-amber-700 dark:text-yellow-500 shrink-0" />
+                <span>Office No. 412, 4th Floor, Jubilee Walk, Near Sohana Sahib Gurudwara, Sector 70, Mohali, Chandigarh - 160071</span>
+              </span>
+              <a
+                href="tel:+919186376081"
+                className="inline-flex items-center gap-1.5 font-mono font-bold text-amber-800 dark:text-yellow-400 hover:underline"
+              >
+                <Phone className="w-3.5 h-3.5 shrink-0" />
+                <span>+91 91863 76081</span>
+              </a>
+            </div>
           </div>
 
           <div className="bg-white dark:bg-[#060608] border border-stone-200 dark:border-yellow-500/15 rounded-2xl p-6 sm:p-8 shadow-lg dark:shadow-xl">
@@ -1206,8 +1208,8 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
           
           <div className="text-center space-y-2 mb-12">
             <HelpCircle className="w-8 h-8 text-amber-700 dark:text-yellow-500 mx-auto" />
-            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white">Frequently Asked Questions</h2>
-            <p className="text-xs text-stone-600 dark:text-gray-400 font-normal dark:font-light">Got questions about gold buying or loan release? Read our guides below.</p>
+            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white">Frequently Asked Questions About Selling Gold &amp; Releasing Pledged Gold in Mohali</h2>
+            <p className="text-xs text-stone-600 dark:text-gray-400 font-normal dark:font-light">Clear answers on cash for gold in Mohali, Chandigarh &amp; Zirakpur, German XRF testing, and bank gold loan settlement.</p>
           </div>
 
           <div className="space-y-4">
@@ -1218,14 +1220,17 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
                   key={index} 
                   className="border border-stone-200 dark:border-[#1f2030] bg-white dark:bg-[#0c0d16] rounded-xl overflow-hidden transition-all duration-300 shadow-xs dark:shadow-none"
                 >
-                  <button
-                    type="button"
-                    onClick={() => toggleFaq(index)}
-                    className="w-full flex items-center justify-between p-4 sm:p-5 text-left text-stone-900 dark:text-white font-serif font-bold text-sm sm:text-base hover:bg-amber-50/70 dark:hover:bg-yellow-500/5 transition-colors cursor-pointer"
-                  >
-                    <span>{faq.q}</span>
-                    <ChevronDown className={`w-4 h-4 text-amber-700 dark:text-yellow-500 transition-transform duration-300 shrink-0 ml-4 ${isOpen ? 'rotate-180' : ''}`} />
-                  </button>
+                  <h3 className="m-0">
+                    <button
+                      type="button"
+                      onClick={() => toggleFaq(index)}
+                      aria-expanded={isOpen}
+                      className="w-full flex items-center justify-between p-4 sm:p-5 text-left text-stone-900 dark:text-white font-serif font-bold text-sm sm:text-base hover:bg-amber-50/70 dark:hover:bg-yellow-500/5 transition-colors cursor-pointer"
+                    >
+                      <span>{faq.q}</span>
+                      <ChevronDown className={`w-4 h-4 text-amber-700 dark:text-yellow-500 transition-transform duration-300 shrink-0 ml-4 ${isOpen ? 'rotate-180' : ''}`} />
+                    </button>
+                  </h3>
                   {isOpen && (
                     <div className="p-4 sm:p-5 border-t border-stone-200 dark:border-[#1f2030] bg-[#FAF7F2] dark:bg-[#07080f] text-xs sm:text-sm text-stone-700 dark:text-gray-300 leading-relaxed font-normal dark:font-light animate-slideDown">
                       {faq.a}
@@ -1242,10 +1247,12 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
       {/* 8. MINI FOOTER SECTION */}
       <footer className="bg-white dark:bg-[#050507] border-t border-stone-200 dark:border-yellow-500/10 py-8 text-center text-xs text-stone-600 dark:text-gray-500 transition-colors duration-300">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-2">
-          <p>© {new Date().getFullYear()} SGC Gold division of Salafiya Group of Companies. Licensed gold buying &amp; bank settlement desk.</p>
-          <div className="flex justify-center gap-6 text-[10px] flex-wrap mt-2">
-            <span>Corporate Offices: Sector 17, Chandigarh | Lal Chowk, Srinagar</span>
-            <span>Tel: +91 91863 76081</span>
+          <p>© {new Date().getFullYear()} SGC Gold — Old Gold Buyer &amp; Bank / NBFC Pledged Gold Loan Settlement Desk (Mohali, Chandigarh &amp; Zirakpur).</p>
+          <div className="flex justify-center gap-x-6 gap-y-2 text-[11px] flex-wrap mt-2">
+            <span>Office No. 412, 4th Floor, Jubilee Walk, Near Sohana Sahib Gurudwara, Sector 70, Mohali, Chandigarh - 160071</span>
+            <a href="tel:+919186376081" className="font-mono font-bold text-amber-800 dark:text-yellow-500 hover:underline">
+              Tel: +91 91863 76081
+            </a>
             <button onClick={onBackToParent} className="text-amber-800 dark:text-yellow-500 font-bold underline hover:text-amber-950 dark:hover:text-yellow-400 cursor-pointer">
               SGC CORPORATE HOME
             </button>

@@ -2,17 +2,14 @@
 User-agent: *
 Allow: /
 
-# Allow indexing on all sections of the React SPA
-Allow: /SGC%20Gold
-Allow: /Catering
-Allow: /Real%20Estate
-Allow: /About
+# Explicitly allow Google Search Ads landing page verification crawler
+User-agent: AdsBot-Google
+Allow: /
 
-# Block administrative panel and internal JSON routes
+# Block administrative panel and internal routes
 Disallow: /api/
 Disallow: /admin/
 Disallow: /CompanyAdminDashboard
 
-# Sitemap Locations
+# Canonical Sitemap Location
 Sitemap: https://www.sgcindia.org/sitemap.xml
-Sitemap: https://sgc-business-hub-917026721988.asia-southeast1.run.app/sitemap.xml

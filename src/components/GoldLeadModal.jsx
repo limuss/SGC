@@ -20,7 +20,7 @@ export default function GoldLeadModal({ isOpen, onClose, onSubmitInquiry }) {
   const [customWeight, setCustomWeight] = useState('');
   const [selectedLender, setSelectedLender] = useState('Muthoot');
   const [loanAmount, setLoanAmount] = useState('');
-  const [city, setCity] = useState('Chandigarh');
+  const [city, setCity] = useState('Mohali (Sec 70)');
   const [notes, setNotes] = useState('');
   
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -276,7 +276,7 @@ export default function GoldLeadModal({ isOpen, onClose, onSubmitInquiry }) {
 
                   <div className="grid grid-cols-2 gap-2 pt-1">
                     <a
-                      href="tel:9186376081"
+                      href="tel:+919186376081"
                       className="flex items-center justify-center gap-1.5 bg-amber-500 hover:bg-amber-400 dark:bg-yellow-500 dark:hover:bg-yellow-400 text-stone-950 py-2.5 px-3 rounded-lg font-bold text-xs tracking-wider uppercase transition-all"
                       id="gold-lead-call-now"
                     >
@@ -312,7 +312,7 @@ export default function GoldLeadModal({ isOpen, onClose, onSubmitInquiry }) {
                     <div className="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center shrink-0">
                       <img 
                         src={sgcLogo} 
-                        alt="SGC" 
+                        alt="SGC Gold Sector 70 Mohali – Cash for Gold & Pledged Gold Release" 
                         className="w-7 h-7 sm:w-8 sm:h-8 object-contain"
                         referrerPolicy="no-referrer"
                       />
@@ -539,10 +539,10 @@ export default function GoldLeadModal({ isOpen, onClose, onSubmitInquiry }) {
                       </label>
                       <div className="grid grid-cols-4 gap-2">
                         {[
+                          { id: 'Mohali (Sec 70)', name: 'Mohali' },
                           { id: 'Chandigarh', name: 'Chandigarh' },
-                          { id: 'Mohali', name: 'Mohali' },
-                          { id: 'Panchkula', name: 'Panchkula' },
-                          { id: 'Srinagar', name: 'Srinagar' },
+                          { id: 'Zirakpur', name: 'Zirakpur' },
+                          { id: 'Kharar / Panchkula', name: 'Kharar / PKL' },
                         ].map((loc) => (
                           <button
                             key={loc.id}

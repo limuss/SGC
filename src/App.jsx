@@ -33,8 +33,8 @@ const KnowledgeCenter = lazy(() => import('./components/KnowledgeCenter'));
 
 const ROUTE_SEO = {
   gold: {
-    title: 'SGC Gold Chandigarh – Sell Gold & Pledged Gold Loan Release',
-    description: 'Sell old gold or release pledged gold loans from Muthoot, Manappuram & banks in Chandigarh, Mohali, Panchkula & Srinagar. Live IBJA rates & instant payout.',
+    title: 'Cash for Gold in Mohali, Chandigarh & Zirakpur | Release Pledged Gold – SGC Gold',
+    description: 'Sell old or broken gold for instant cash and release pledged bank gold loans in Sector 70 Mohali, Chandigarh & Zirakpur. Free XRF purity test, zero melting & instant bank transfer at SGC Gold.',
     canonical: 'https://www.sgcindia.org/'
   },
   catering: {
