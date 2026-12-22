@@ -4,7 +4,8 @@ import {
   Sparkles, ShieldCheck, Scale, Award, Info, 
   ChevronRight, ArrowLeft, Sliders, Calculator, 
   MapPin, Phone, Mail, Send, Check, AlertCircle,
-  FileText, Shield, UserCheck, HelpCircle, ChevronDown
+  FileText, Shield, UserCheck, HelpCircle, ChevronDown,
+  Banknote, Navigation
 } from 'lucide-react';
 import sgcGold from '../assets/images/sgc_gold_jewelry_1779942518913.webp';
 import elderlyLadyGold from '../assets/images/elderly_lady_gold_1779958425132.webp';
@@ -14,9 +15,26 @@ import { useLiveGoldRates } from '../services/goldRateService';
 import GoldLeadModal from './GoldLeadModal';
 import ThemeToggle from './ThemeToggle';
 
+const SITELINK_SECTION_IDS = new Set([
+  'xrf-purity-test',
+  'instant-payout',
+  'visit-mohali',
+  'gold-we-buy'
+]);
+
 export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
-  // Lead Generation Modal State - Opens automatically first when someone opens the site/page
-  const [isLeadModalOpen, setIsLeadModalOpen] = useState(true);
+  // Lead Generation Modal State - Opens automatically on standard arrivals; stays closed when landing directly on a Google Ads sitelink hash
+  const [isLeadModalOpen, setIsLeadModalOpen] = useState(() => {
+    try {
+      const initialHash = decodeURIComponent(window.location.hash || '').replace(/^#/, '').toLowerCase();
+      if (SITELINK_SECTION_IDS.has(initialHash)) {
+        return false;
+      }
+    } catch {
+      // ignore hash parsing issues
+    }
+    return true;
+  });
 
   // Live Gold Rates from Market API
   const { 
@@ -61,6 +79,45 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
       console.warn('Failed to copy direct URL', err);
+    }
+  };
+
+  // Smoothly scroll to matching Google Ads sitelink or anchor section on mount and hashchange
+  useEffect(() => {
+    const scrollToCurrentHash = () => {
+      try {
+        const targetId = decodeURIComponent(window.location.hash || '').replace(/^#/, '');
+        if (!targetId) return;
+        if (SITELINK_SECTION_IDS.has(targetId.toLowerCase())) {
+          setIsLeadModalOpen(false);
+        }
+        const targetEl = document.getElementById(targetId);
+        if (targetEl) {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      } catch (err) {
+        console.warn('Failed to scroll to hash target', err);
+      }
+    };
+
+    const timer = setTimeout(scrollToCurrentHash, 120);
+    window.addEventListener('hashchange', scrollToCurrentHash);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('hashchange', scrollToCurrentHash);
+    };
+  }, []);
+
+  const trackSitelinkCallClick = (sectionId, label) => {
+    if (typeof window !== 'undefined' && window.dataLayer) {
+      window.dataLayer.push({
+        event: 'gold_sitelink_call_click',
+        event_category: 'Contact',
+        event_label: label,
+        section_id: sectionId,
+        phone: '+919186376081',
+        source: `SGC Gold Sitelink (${sectionId})`
+      });
     }
   };
 
@@ -1241,6 +1298,232 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
             })}
           </div>
 
+        </div>
+      </section>
+
+      {/* GOOGLE ADS SITELINK SECTION 1: FREE GERMAN XRF GOLD PURITY TESTING */}
+      <section
+        id="xrf-purity-test"
+        className="py-12 sm:py-14 bg-[#FAF7F2] dark:bg-[#0b0b12] text-left border-t border-stone-200 dark:border-white/5 scroll-mt-24 transition-colors duration-300"
+      >
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="bg-white dark:bg-[#0c0d16] border border-stone-200 dark:border-yellow-500/15 rounded-2xl p-6 sm:p-8 shadow-sm dark:shadow-none">
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+              <div className="space-y-2.5 max-w-2xl">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-amber-700 dark:text-yellow-500">
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                  <span>SGC GOLD · NON-DESTRUCTIVE ASSAY</span>
+                </span>
+                <h2 className="font-serif text-xl sm:text-2xl font-bold text-stone-900 dark:text-white">
+                  Free German XRF Gold Purity Testing
+                </h2>
+                <p className="text-xs sm:text-sm text-stone-600 dark:text-gray-300 leading-relaxed">
+                  Every piece of gold you bring to <strong className="text-stone-900 dark:text-white">SGC Gold</strong> is tested live right in front of you using our advanced non-destructive German XRF karatmeter. Check exact karat purity in minutes across Mohali, Chandigarh, and Zirakpur with complete peace of mind.
+                </p>
+              </div>
+              <div className="shrink-0">
+                <a
+                  href="tel:+919186376081"
+                  onClick={() => trackSitelinkCallClick('xrf-purity-test', 'Call Now - XRF Purity Test')}
+                  className="inline-flex items-center justify-center gap-2 w-full sm:w-auto bg-gradient-to-r from-yellow-500 to-amber-500 hover:from-yellow-400 hover:to-amber-400 text-stone-950 px-5 py-3 rounded-xl font-bold text-xs tracking-wider uppercase transition-all shadow-sm no-underline"
+                >
+                  <Phone className="w-4 h-4 shrink-0" />
+                  <span>Call Now</span>
+                </a>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-6 pt-5 border-t border-stone-200/80 dark:border-white/10">
+              {[
+                { title: 'Zero Melting', desc: 'Your ornaments stay 100% intact with no cutting, acid, or fire.' },
+                { title: 'Zero Weight Loss', desc: 'Digital scale + XRF testing ensures not a single milligram is lost.' },
+                { title: '100% Transparent Report', desc: 'View live purity readings on screen right in front of your eyes.' },
+                { title: 'Zero Obligation to Sell', desc: 'Free purity check with no pressure or testing charges.' }
+              ].map((item) => (
+                <div
+                  key={item.title}
+                  className="bg-[#FAF7F2] dark:bg-[#111322] border border-stone-200/80 dark:border-white/5 rounded-xl p-3.5 space-y-1"
+                >
+                  <div className="flex items-center gap-1.5 text-stone-900 dark:text-white font-serif font-bold text-xs sm:text-sm">
+                    <Check className="w-3.5 h-3.5 text-amber-700 dark:text-yellow-500 shrink-0" />
+                    <span>{item.title}</span>
+                  </div>
+                  <p className="text-[11px] sm:text-xs text-stone-600 dark:text-gray-400 leading-relaxed">
+                    {item.desc}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* GOOGLE ADS SITELINK SECTION 2: INSTANT CASH, UPI & BANK TRANSFER PAYOUTS */}
+      <section
+        id="instant-payout"
+        className="py-12 sm:py-14 bg-[#F3EDE2] dark:bg-[#060608] text-left border-t border-stone-200 dark:border-white/5 scroll-mt-24 transition-colors duration-300"
+      >
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="bg-white dark:bg-[#0c0d16] border border-stone-200 dark:border-yellow-500/15 rounded-2xl p-6 sm:p-8 shadow-sm dark:shadow-none">
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+              <div className="space-y-2.5 max-w-2xl">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-amber-700 dark:text-yellow-500">
+                  <Banknote className="w-3.5 h-3.5 shrink-0" />
+                  <span>SGC GOLD · ON-THE-SPOT PAYOUT</span>
+                </span>
+                <h2 className="font-serif text-xl sm:text-2xl font-bold text-stone-900 dark:text-white">
+                  Instant Cash, UPI &amp; Bank Transfer Payouts
+                </h2>
+                <p className="text-xs sm:text-sm text-stone-600 dark:text-gray-300 leading-relaxed">
+                  Sell old or broken gold at <strong className="text-stone-900 dark:text-white">SGC Gold</strong> and receive immediate payment on the spot calculated directly from today&apos;s live market gold rate. Fast, transparent payouts for Tricity sellers across Mohali, Chandigarh, and Zirakpur.
+                </p>
+              </div>
+              <div className="shrink-0">
+                <a
+                  href="tel:+919186376081"
+                  onClick={() => trackSitelinkCallClick('instant-payout', 'Call Now - Instant Payout')}
+                  className="inline-flex items-center justify-center gap-2 w-full sm:w-auto bg-gradient-to-r from-yellow-500 to-amber-500 hover:from-yellow-400 hover:to-amber-400 text-stone-950 px-5 py-3 rounded-xl font-bold text-xs tracking-wider uppercase transition-all shadow-sm no-underline"
+                >
+                  <Phone className="w-4 h-4 shrink-0" />
+                  <span>Call Now</span>
+                </a>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-6 pt-5 border-t border-stone-200/80 dark:border-white/10">
+              {[
+                {
+                  title: 'Instant Cash, UPI, IMPS or RTGS',
+                  desc: 'Choose immediate cash or direct same-minute bank transfer before you leave our desk.'
+                },
+                {
+                  title: 'Zero Hidden Fees or Deductions',
+                  desc: 'Full live market rate calculation with clear written weight and purity breakdown.'
+                },
+                {
+                  title: 'Simple PAN & Aadhaar KYC',
+                  desc: 'Quick, hassle-free verification with standard government ID for secure billing.'
+                }
+              ].map((item) => (
+                <div
+                  key={item.title}
+                  className="bg-[#FAF7F2] dark:bg-[#111322] border border-stone-200/80 dark:border-white/5 rounded-xl p-3.5 space-y-1"
+                >
+                  <div className="flex items-center gap-1.5 text-stone-900 dark:text-white font-serif font-bold text-xs sm:text-sm">
+                    <ShieldCheck className="w-3.5 h-3.5 text-amber-700 dark:text-yellow-500 shrink-0" />
+                    <span>{item.title}</span>
+                  </div>
+                  <p className="text-[11px] sm:text-xs text-stone-600 dark:text-gray-400 leading-relaxed">
+                    {item.desc}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* GOOGLE ADS SITELINK SECTION 3: VISIT SGC GOLD IN SECTOR 70, MOHALI */}
+      <section
+        id="visit-mohali"
+        className="py-12 sm:py-14 bg-[#FAF7F2] dark:bg-[#0b0b12] text-left border-t border-stone-200 dark:border-white/5 scroll-mt-24 transition-colors duration-300"
+      >
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="bg-white dark:bg-[#0c0d16] border border-stone-200 dark:border-yellow-500/15 rounded-2xl p-6 sm:p-8 shadow-sm dark:shadow-none">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+              <div className="md:col-span-7 space-y-3">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-amber-700 dark:text-yellow-500">
+                  <MapPin className="w-3.5 h-3.5 shrink-0" />
+                  <span>SGC GOLD · TRICITY WALK-IN OFFICE</span>
+                </span>
+                <h2 className="font-serif text-xl sm:text-2xl font-bold text-stone-900 dark:text-white">
+                  Visit SGC Gold in Sector 70, Mohali
+                </h2>
+                <p className="text-xs sm:text-sm text-stone-700 dark:text-gray-200 font-medium leading-relaxed bg-[#FAF7F2] dark:bg-[#111322] border border-stone-200/80 dark:border-white/10 rounded-xl p-3.5">
+                  Office No. 412, 4th Floor, Jubilee Walk, Near Sohana Sahib Gurudwara, Sector 70, Mohali, Chandigarh - 160071
+                </p>
+                <p className="text-xs sm:text-sm text-stone-600 dark:text-gray-400 leading-relaxed">
+                  Centrally located on Airport Road / Jubilee Walk with convenient parking and quick, easy access for customers visiting from Mohali, Chandigarh, and Zirakpur (Tricity).
+                </p>
+              </div>
+
+              <div className="md:col-span-5 flex flex-col gap-3">
+                <a
+                  href="tel:+919186376081"
+                  onClick={() => trackSitelinkCallClick('visit-mohali', 'Call for Directions - Sector 70 Mohali')}
+                  className="inline-flex items-center justify-center gap-2 w-full bg-gradient-to-r from-yellow-500 to-amber-500 hover:from-yellow-400 hover:to-amber-400 text-stone-950 px-5 py-3 rounded-xl font-bold text-xs tracking-wider uppercase transition-all shadow-sm no-underline"
+                >
+                  <Phone className="w-4 h-4 shrink-0" />
+                  <span>Call for Directions (+91 91863 76081)</span>
+                </a>
+                <a
+                  href="https://www.google.com/maps/dir/?api=1&destination=30.6924,76.7131"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-2 w-full bg-[#FAF7F2] hover:bg-amber-50 dark:bg-[#111322] dark:hover:bg-yellow-500/10 text-stone-900 dark:text-yellow-400 border border-stone-300 dark:border-yellow-500/30 px-5 py-3 rounded-xl font-bold text-xs tracking-wider uppercase transition-all no-underline"
+                >
+                  <Navigation className="w-4 h-4 shrink-0" />
+                  <span>Get Directions (Google Maps)</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* GOOGLE ADS SITELINK SECTION 4: OLD GOLD ITEMS WE BUY FOR CASH */}
+      <section
+        id="gold-we-buy"
+        className="py-12 sm:py-14 bg-[#F3EDE2] dark:bg-[#060608] text-left border-t border-stone-200 dark:border-white/5 scroll-mt-24 transition-colors duration-300"
+      >
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="bg-white dark:bg-[#0c0d16] border border-stone-200 dark:border-yellow-500/15 rounded-2xl p-6 sm:p-8 shadow-sm dark:shadow-none space-y-5">
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-amber-700 dark:text-yellow-500">
+                <Scale className="w-3.5 h-3.5 shrink-0" />
+                <span>SGC GOLD · ACCEPTED GOLD CATEGORIES</span>
+              </span>
+              <h2 className="font-serif text-xl sm:text-2xl font-bold text-stone-900 dark:text-white">
+                Old Gold Items We Buy for Cash
+              </h2>
+              <p className="text-xs sm:text-sm text-stone-600 dark:text-gray-300 leading-relaxed max-w-3xl">
+                Bring your unused, old, or damaged gold items to <strong className="text-stone-900 dark:text-white">SGC Gold</strong> in Sector 70, Mohali for instant cash valuation at live market rates across Mohali, Chandigarh, and Zirakpur.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {[
+                '24K, 22K, and 18K old gold jewellery',
+                'Broken or damaged rings, chains & bangles',
+                'Hallmarked and non-hallmarked gold',
+                'Gold coins (bank & bullion coins)',
+                'Gold bars and gold biscuits',
+                'Scrap gold & mismatched ornaments'
+              ].map((category) => (
+                <div
+                  key={category}
+                  className="flex items-center gap-2.5 bg-[#FAF7F2] dark:bg-[#111322] border border-stone-200/80 dark:border-white/5 rounded-xl px-4 py-3 text-xs sm:text-sm font-medium text-stone-800 dark:text-gray-200"
+                >
+                  <Check className="w-4 h-4 text-amber-700 dark:text-yellow-500 shrink-0" />
+                  <span>{category}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="pt-4 border-t border-stone-200/80 dark:border-white/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <p className="text-xs sm:text-sm font-semibold text-amber-900 dark:text-yellow-400">
+                SGC Gold exclusively buys gold — we do not sell gold or jewellery.
+              </p>
+              <a
+                href="tel:+919186376081"
+                onClick={() => trackSitelinkCallClick('gold-we-buy', 'Call Now - Old Gold We Buy')}
+                className="inline-flex items-center justify-center gap-2 w-full sm:w-auto bg-gradient-to-r from-yellow-500 to-amber-500 hover:from-yellow-400 hover:to-amber-400 text-stone-950 px-5 py-2.5 rounded-xl font-bold text-xs tracking-wider uppercase transition-all shadow-sm no-underline shrink-0"
+              >
+                <Phone className="w-4 h-4 shrink-0" />
+                <span>Call +91 91863 76081</span>
+              </a>
+            </div>
+          </div>
         </div>
       </section>
 
