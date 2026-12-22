@@ -1,20 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
-import Navbar from './components/Navbar';
-import Hero from './components/Hero';
-import StatsBar from './components/StatsBar';
-import BusinessSection from './components/BusinessSection';
-import SubsidariesModals from './components/SubsidariesModals';
-import AboutUs from './components/AboutUs';
-import WhyChooseSGC from './components/WhyChooseSGC';
-import ContactBanner from './components/ContactBanner';
-import Footer from './components/Footer';
-import MyInquiriesInbox from './components/MyInquiriesInbox';
-import CompanyAdminDashboard from './components/CompanyAdminDashboard';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import GoldWebsite from './components/GoldWebsite';
-import CateringWebsite from './components/CateringWebsite';
-import RealEstateWebsite from './components/RealEstateWebsite';
-import AboutPage from './components/AboutPage';
-import KnowledgeCenter from './components/KnowledgeCenter';
 import { 
   ADMIN_EMAILS,
   auth,
@@ -27,6 +12,65 @@ import { submitToFormBold } from './lib/formbold';
 import { onAuthStateChanged } from 'firebase/auth';
 import ToastContainer from './components/ToastContainer';
 import WhatsAppFab from './components/WhatsAppFab';
+
+// Code-split secondary divisions, Group Portal sections, and Admin Dashboard (Recharts)
+// so SGC Gold mobile/ad visitors download only the essential landing bundle.
+const Navbar = lazy(() => import('./components/Navbar'));
+const Hero = lazy(() => import('./components/Hero'));
+const StatsBar = lazy(() => import('./components/StatsBar'));
+const BusinessSection = lazy(() => import('./components/BusinessSection'));
+const SubsidariesModals = lazy(() => import('./components/SubsidariesModals'));
+const AboutUs = lazy(() => import('./components/AboutUs'));
+const WhyChooseSGC = lazy(() => import('./components/WhyChooseSGC'));
+const ContactBanner = lazy(() => import('./components/ContactBanner'));
+const Footer = lazy(() => import('./components/Footer'));
+const MyInquiriesInbox = lazy(() => import('./components/MyInquiriesInbox'));
+const CompanyAdminDashboard = lazy(() => import('./components/CompanyAdminDashboard'));
+const CateringWebsite = lazy(() => import('./components/CateringWebsite'));
+const RealEstateWebsite = lazy(() => import('./components/RealEstateWebsite'));
+const AboutPage = lazy(() => import('./components/AboutPage'));
+const KnowledgeCenter = lazy(() => import('./components/KnowledgeCenter'));
+
+const ROUTE_SEO = {
+  gold: {
+    title: 'SGC Gold Chandigarh – Sell Gold & Pledged Gold Loan Release',
+    description: 'Sell old gold or release pledged gold loans from Muthoot, Manappuram & banks in Chandigarh, Mohali, Panchkula & Srinagar. Live IBJA rates & instant payout.',
+    canonical: 'https://www.sgcindia.org/'
+  },
+  catering: {
+    title: 'Salafiya Enterprises – Royal Kashmiri Wazwan & Catering',
+    description: 'Authentic Kashmiri Wazwan, weddings, and corporate catering by Salafiya Enterprises across Srinagar, Jammu & Kashmir, and Chandigarh Tricity.',
+    canonical: 'https://www.sgcindia.org/Catering'
+  },
+  real_estate: {
+    title: 'Salafi Realestate – Verified Properties & Land in J&K',
+    description: 'Explore litigation-free residential villas, commercial spaces, and revenue-verified land investments with Salafi Realestate in Srinagar and Chandigarh.',
+    canonical: 'https://www.sgcindia.org/Real%20Estate'
+  },
+  about: {
+    title: 'About Salafiya Group of Companies (SGC) – Leadership & Vision',
+    description: 'Meet the founders and executive operations leadership behind Salafiya Group of Companies (SGC) across Gold, Catering, and Real Estate.',
+    canonical: 'https://www.sgcindia.org/About'
+  },
+  knowledge_center: {
+    title: 'SGC Gold Knowledge Center – Gold Valuation & Loan Release Guides',
+    description: 'Expert guides on selling old gold, XRF purity testing, and releasing pledged gold loans in Chandigarh, Mohali, Panchkula & Srinagar.',
+    canonical: 'https://www.sgcindia.org/Knowledge%20Center'
+  },
+  sgc: {
+    title: 'Salafiya Group of Companies (SGC) – Gold, Catering & Real Estate',
+    description: 'Salafiya Group of Companies (SGC) is a trusted conglomerate in Gold Loan Settlement, Royal Kashmiri Catering, and Verified Real Estate across Chandigarh & Srinagar.',
+    canonical: 'https://www.sgcindia.org/Group%20Portal'
+  }
+};
+
+function ViewFallback() {
+  return (
+    <div className="min-h-screen bg-[#FAF7F2] dark:bg-[#060608] flex items-center justify-center">
+      <div className="w-8 h-8 rounded-full border-2 border-amber-500/30 border-t-amber-600 dark:border-t-yellow-500 animate-spin" />
+    </div>
+  );
+}
 
 export { ADMIN_EMAILS };
 
@@ -114,6 +158,13 @@ export default function App() {
       } else if (activeWebsite === 'sgc' && !currentPath.includes('group') && !currentPath.includes('portal')) {
         window.history.pushState({ website: 'sgc' }, '', '/Group Portal');
       }
+
+      const seo = ROUTE_SEO[activeWebsite] || ROUTE_SEO.gold;
+      document.title = seo.title;
+      const descMeta = document.querySelector('meta[name="description"]');
+      if (descMeta) descMeta.setAttribute('content', seo.description);
+      const canonicalLink = document.querySelector('link[rel="canonical"]');
+      if (canonicalLink) canonicalLink.setAttribute('href', seo.canonical);
     } catch (e) {
       console.warn('Failed to sync state to URL bar', e);
     }
@@ -536,7 +587,7 @@ export default function App() {
 
   if (activeWebsite === 'catering') {
     return (
-      <>
+      <Suspense fallback={<ViewFallback />}>
         <CateringWebsite 
           onBackToParent={() => {
             setActiveWebsite('sgc');
@@ -545,13 +596,13 @@ export default function App() {
           onSubmitInquiry={handleAddInquiry}
         />
         <WhatsAppFab />
-      </>
+      </Suspense>
     );
   }
 
   if (activeWebsite === 'real_estate') {
     return (
-      <>
+      <Suspense fallback={<ViewFallback />}>
         <RealEstateWebsite 
           onBackToParent={() => {
             setActiveWebsite('sgc');
@@ -560,13 +611,13 @@ export default function App() {
           onSubmitInquiry={handleAddInquiry}
         />
         <WhatsAppFab />
-      </>
+      </Suspense>
     );
   }
 
   if (activeWebsite === 'about') {
     return (
-      <>
+      <Suspense fallback={<ViewFallback />}>
         <AboutPage 
           onBackToParent={() => {
             setActiveWebsite('sgc');
@@ -578,13 +629,13 @@ export default function App() {
           onSubmitInquiry={handleAddInquiry}
         />
         <WhatsAppFab />
-      </>
+      </Suspense>
     );
   }
 
   if (activeWebsite === 'knowledge_center') {
     return (
-      <>
+      <Suspense fallback={<ViewFallback />}>
         <KnowledgeCenter 
           onBackToParent={() => {
             setActiveWebsite('sgc');
@@ -593,123 +644,129 @@ export default function App() {
           onSubmitInquiry={handleAddInquiry}
         />
         <WhatsAppFab />
-      </>
+      </Suspense>
     );
   }
 
   return (
-    <div className="relative min-h-screen bg-[#FAF7F2] dark:bg-[#060608] font-sans antialiased text-stone-900 dark:text-[#f3f4f6] transition-colors duration-200">
-      
-      {/* Primary Sticky Header */}
-      <Navbar 
-        onOpenInquiries={() => setIsInboxOpen(true)}
-        inquiriesCount={inquiries.length}
-        onOpenAdminDashboard={() => setIsAdminDashboardOpen(true)}
-        onOpenAboutPage={() => {
-          setActiveWebsite('about');
-          window.scrollTo(0, 0);
-        }}
-        onSelectGoldWebsite={() => {
-          setActiveWebsite('gold');
-          window.scrollTo(0, 0);
-        }}
-        onOpenKnowledgeCenter={() => {
-          setActiveWebsite('knowledge_center');
-          window.scrollTo(0, 0);
-        }}
-        activeWebsite={activeWebsite}
-      />
-
-      <main className="relative pb-4">
+    <Suspense fallback={<ViewFallback />}>
+      <div className="relative min-h-screen bg-[#FAF7F2] dark:bg-[#060608] font-sans antialiased text-stone-900 dark:text-[#f3f4f6] transition-colors duration-200">
         
-        {/* Hero Section */}
-        <Hero 
-          onExploreBusinesses={() => scrollToSection('businesses')}
-          onAboutSgc={() => {
-            setActiveWebsite('about');
-            window.scrollTo(0, 0);
-          }}
-        />
-
-        {/* Translucent Key Statistics Bar overlay */}
-        <StatsBar />
-
-        {/* About the parent company structure (SGC) and values */}
-        <AboutUs 
+        {/* Primary Sticky Header */}
+        <Navbar 
+          onOpenInquiries={() => setIsInboxOpen(true)}
+          inquiriesCount={inquiries.length}
+          onOpenAdminDashboard={() => setIsAdminDashboardOpen(true)}
           onOpenAboutPage={() => {
             setActiveWebsite('about');
             window.scrollTo(0, 0);
           }}
+          onSelectGoldWebsite={() => {
+            setActiveWebsite('gold');
+            window.scrollTo(0, 0);
+          }}
+          onOpenKnowledgeCenter={() => {
+            setActiveWebsite('knowledge_center');
+            window.scrollTo(0, 0);
+          }}
+          activeWebsite={activeWebsite}
         />
 
-        {/* Core modular business divisions (cards with details popup trigger) */}
-        <BusinessSection 
-          onExploreBusiness={(id) => {
-            setActiveWebsite(id);
+        <main className="relative pb-4">
+          
+          {/* Hero Section */}
+          <Hero 
+            onExploreBusinesses={() => scrollToSection('businesses')}
+            onAboutSgc={() => {
+              setActiveWebsite('about');
+              window.scrollTo(0, 0);
+            }}
+          />
+
+          {/* Translucent Key Statistics Bar overlay */}
+          <StatsBar />
+
+          {/* About the parent company structure (SGC) and values */}
+          <AboutUs 
+            onOpenAboutPage={() => {
+              setActiveWebsite('about');
+              window.scrollTo(0, 0);
+            }}
+          />
+
+          {/* Core modular business divisions (cards with details popup trigger) */}
+          <BusinessSection 
+            onExploreBusiness={(id) => {
+              setActiveWebsite(id);
+              window.scrollTo(0, 0);
+            }}
+          />
+
+          {/* Why Choose SGC / Commitments Grid */}
+          <WhyChooseSGC />
+
+          {/* Contact Ornate Banner & Advisory form */}
+          <ContactBanner
+            ref={contactBannerRef}
+            onSubmitInquiry={handleAddInquiry}
+            prefillMessage={contactPrefillMsg}
+            prefillBusiness={contactPrefillBiz}
+            onClearPrefills={handleClearPrefills}
+          />
+
+        </main>
+
+        {/* Ornate Sitemaps Footer */}
+        <Footer 
+          onOpenAboutPage={() => {
+            setActiveWebsite('about');
+            window.scrollTo(0, 0);
+          }}
+          onOpenKnowledgeCenter={() => {
+            setActiveWebsite('knowledge_center');
             window.scrollTo(0, 0);
           }}
         />
 
-        {/* Why Choose SGC / Commitments Grid */}
-        <WhyChooseSGC />
+        {/* Subsidary Interactive Dialog Modals (Gold estimator, Catering cost menu planner) */}
+        {activeModalSection && (
+          <SubsidariesModals
+            activeSection={activeModalSection}
+            onClose={() => setActiveModalSection(null)}
+            onInquire={handleModalInquire}
+          />
+        )}
 
-        {/* Contact Ornate Banner & Advisory form */}
-        <ContactBanner
-          ref={contactBannerRef}
-          onSubmitInquiry={handleAddInquiry}
-          prefillMessage={contactPrefillMsg}
-          prefillBusiness={contactPrefillBiz}
-          onClearPrefills={handleClearPrefills}
-        />
+        {/* Submitted Inquiries Customer Drawer inbox */}
+        {isInboxOpen && (
+          <MyInquiriesInbox
+            isOpen={isInboxOpen}
+            onClose={() => setIsInboxOpen(false)}
+            inquiries={inquiries}
+            onDeleteInquiry={handleDeleteInquiry}
+            onUpdateInquiries={saveInquiriesToStorage}
+          />
+        )}
 
-      </main>
+        {/* Central Secured Corporate Admin Dashboard */}
+        {isAdminDashboardOpen && (
+          <CompanyAdminDashboard
+            isOpen={isAdminDashboardOpen}
+            onClose={() => setIsAdminDashboardOpen(false)}
+            inquiries={inquiries}
+            onDeleteInquiry={handleDeleteInquiry}
+            onUpdateInquiries={saveInquiriesToStorage}
+            isLoadingLeads={isLoadingCloudInquiries}
+          />
+        )}
 
-      {/* Ornate Sitemaps Footer */}
-      <Footer 
-        onOpenAboutPage={() => {
-          setActiveWebsite('about');
-          window.scrollTo(0, 0);
-        }}
-        onOpenKnowledgeCenter={() => {
-          setActiveWebsite('knowledge_center');
-          window.scrollTo(0, 0);
-        }}
-      />
+        {/* Floating WhatsApp Direct Inquiry Button */}
+        {!isAdminDashboardOpen && <WhatsAppFab />}
 
-      {/* Subsidary Interactive Dialog Modals (Gold estimator, Catering cost menu planner) */}
-      <SubsidariesModals
-        activeSection={activeModalSection}
-        onClose={() => setActiveModalSection(null)}
-        onInquire={handleModalInquire}
-      />
+        {/* Modern Fixed Toast notifications banner container overlay */}
+        <ToastContainer toasts={toasts} removeToast={removeToast} />
 
-      {/* Submitted Inquiries Customer Drawer inbox */}
-      <MyInquiriesInbox
-        isOpen={isInboxOpen}
-        onClose={() => setIsInboxOpen(false)}
-        inquiries={inquiries}
-        onDeleteInquiry={handleDeleteInquiry}
-        onUpdateInquiries={saveInquiriesToStorage}
-      />
-
-      {/* Central Secured Corporate Admin Dashboard */}
-      {isAdminDashboardOpen && (
-        <CompanyAdminDashboard
-          isOpen={isAdminDashboardOpen}
-          onClose={() => setIsAdminDashboardOpen(false)}
-          inquiries={inquiries}
-          onDeleteInquiry={handleDeleteInquiry}
-          onUpdateInquiries={saveInquiriesToStorage}
-          isLoadingLeads={isLoadingCloudInquiries}
-        />
-      )}
-
-      {/* Floating WhatsApp Direct Inquiry Button */}
-      {!isAdminDashboardOpen && <WhatsAppFab />}
-
-      {/* Modern Fixed Toast notifications banner container overlay */}
-      <ToastContainer toasts={toasts} removeToast={removeToast} />
-
-    </div>
+      </div>
+    </Suspense>
   );
 }

@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import { ArrowRight, Building2 } from 'lucide-react';
-import sgcBuilding from '../assets/images/sgc_building_1779942492829.png';
+import sgcBuilding from '../assets/images/sgc_building_1779942492829.webp';
 
 export default function Hero({ onExploreBusinesses, onAboutSgc }) {
   return (

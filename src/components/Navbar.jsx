@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Phone, Menu, X, Building2, ShieldCheck } from 'lucide-react';
-import sgcLogo from '../assets/images/sgc_logo_uploaded.png';
+import sgcLogo from '../assets/images/sgc_logo_uploaded.webp';
 import ThemeToggle from './ThemeToggle';
 
 export default function Navbar({ onOpenInquiries, inquiriesCount, onOpenAdminDashboard, onOpenAboutPage, onSelectGoldWebsite, onOpenKnowledgeCenter, activeWebsite }) {

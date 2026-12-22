@@ -1,5 +1,5 @@
 import { Facebook, Instagram, MessageCircle, MapPin, Phone, Mail } from 'lucide-react';
-import sgcLogo from '../assets/images/sgc_logo_uploaded.png';
+import sgcLogo from '../assets/images/sgc_logo_uploaded.webp';
 
 export default function Footer({ onOpenAboutPage, onOpenKnowledgeCenter }) {
   const scrollToSection = (id) => {
@@ -33,6 +33,8 @@ export default function Footer({ onOpenAboutPage, onOpenKnowledgeCenter }) {
                 src={sgcLogo} 
                 alt="SGC Group Logo" 
                 referrerPolicy="no-referrer"
+                loading="lazy"
+                decoding="async"
                 className="absolute w-14 h-14 max-w-none object-contain transition-transform duration-300 group-hover:scale-110" 
               />
             </div>

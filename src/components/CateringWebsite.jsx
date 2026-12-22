@@ -4,7 +4,7 @@ import {
   Check, ArrowLeft, ChevronRight, Phone, Clock, 
   UtensilsCrossed, Calendar, Sparkles, AlertCircle, ShoppingBag 
 } from 'lucide-react';
-import salafiyaCatering from '../assets/images/salafiya_catering_1779942543592.png';
+import salafiyaCatering from '../assets/images/salafiya_catering_1779942543592.webp';
 import ThemeToggle from './ThemeToggle';
 
 const MENU_OPTIONS = [
@@ -213,6 +213,8 @@ export default function CateringWebsite({ onBackToParent, onSubmitInquiry }) {
                 src={salafiyaCatering}
                 alt="Salafiya fine Kashmiri catering"
                 referrerPolicy="no-referrer"
+                fetchPriority="high"
+                decoding="async"
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#04120c]/90 via-transparent to-transparent flex flex-col justify-end p-6">

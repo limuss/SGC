@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import { ArrowLeft, Award, Users, Shield, Compass, Target } from 'lucide-react';
-import shwetaImg from '../assets/images/Shweta_katoch_1.png';
+import shwetaImg from '../assets/images/Shweta_katoch_1.webp';
 import mubashirImg1 from '../assets/images/Mubashir Ahmad Lone 1.jpeg';
 import nasirImg from '../assets/images/Sayed Nasir.jpeg';
 import mohitImg from '../assets/images/Mohit Kalia.jpeg';
@@ -154,6 +154,8 @@ export default function AboutPage({ onBackToParent }) {
                   <img
                     src={member.image}
                     alt={member.name}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     style={{ objectPosition: member.objectPosition || 'center top' }}
                     referrerPolicy="no-referrer"

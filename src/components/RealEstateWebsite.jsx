@@ -4,7 +4,7 @@ import {
   Check, ArrowLeft, ChevronRight, Phone, Eye, Search,
   MapPin, Landmark, ShieldCheck, DollarSign, Calendar, MessageSquare, Send
 } from 'lucide-react';
-import salafiRealestate from '../assets/images/salafi_realestate_1779942569443.png';
+import salafiRealestate from '../assets/images/salafi_realestate_1779942569443.webp';
 import ThemeToggle from './ThemeToggle';
 
 const MOCK_PROPERTIES = [
@@ -219,6 +219,8 @@ export default function RealEstateWebsite({ onBackToParent, onSubmitInquiry }) {
                 src={salafiRealestate}
                 alt="Salafi premium villa development"
                 referrerPolicy="no-referrer"
+                fetchPriority="high"
+                decoding="async"
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#070b13]/90 via-transparent to-transparent flex flex-col justify-end p-6">

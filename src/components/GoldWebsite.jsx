@@ -6,9 +6,9 @@ import {
   MapPin, Phone, Mail, Send, Check, AlertCircle,
   FileText, Shield, UserCheck, HelpCircle, ChevronDown
 } from 'lucide-react';
-import sgcGold from '../assets/images/sgc_gold_jewelry_1779942518913.png';
-import elderlyLadyGold from '../assets/images/elderly_lady_gold_1779958425132.png';
-import sgcLogo from '../assets/images/sgc_logo_uploaded.png';
+import sgcGold from '../assets/images/sgc_gold_jewelry_1779942518913.webp';
+import elderlyLadyGold from '../assets/images/elderly_lady_gold_1779958425132.webp';
+import sgcLogo from '../assets/images/sgc_logo_uploaded.webp';
 import { GOLD_RATES } from '../data';
 import { useLiveGoldRates } from '../services/goldRateService';
 import GoldLeadModal from './GoldLeadModal';
@@ -118,14 +118,14 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
       document.head.appendChild(canonicalLink);
     }
 
-    // Set high-converting, fully SEO-optimized titles and search descriptions
-    document.title = "Gold Loan Chandigarh & Trusted Gold Buyer - Settle & Release Pledged Loans | SGC Gold";
-    descMeta.setAttribute('content', "SGC Gold is Chandigarh & Srinagar's premium trusted gold buyer. We settle outstanding pledged gold loans from Muthoot, Manappuram, IIFL & banks, releasing mortgaged gold in Chandigarh, Mohali, Panchkula, Zirakpur & Srinagar. Highest spot rates with zero melting loss.");
+    // Set high-converting, concise SEO titles and search descriptions
+    document.title = "SGC Gold Chandigarh – Sell Gold & Pledged Gold Loan Release";
+    descMeta.setAttribute('content', "Sell old gold or release pledged gold loans from Muthoot, Manappuram & banks in Chandigarh, Mohali, Panchkula & Srinagar. Live IBJA rates & instant payout.");
     keywordsMeta.setAttribute('content', "Gold Loan Chandigarh, Gold Finance Chandigarh, Gold Buyer Chandigarh, Sell Gold Chandigarh, Buy Gold Chandigarh, Gold Loan Settlement Chandigarh, Gold Loan Assistance Chandigarh, Gold Loan Consultant Chandigarh, Gold Valuation Chandigarh, Best Gold Loan Chandigarh, Instant Gold Loan Chandigarh, Gold Financing Chandigarh, Trusted Gold Buyer Chandigarh, Gold Mortgage Chandigarh, Gold Loan Near Me, Gold Buyers Near Me, Sell Old Gold Chandigarh, Best Gold Rate Chandigarh, Gold Finance Company Chandigarh, Gold Settlement Services Chandigarh, Loan Settlement Experts Chandigarh, Gold Loan Closure Chandigarh, Gold Loan Transfer Chandigarh, Srinagar gold buyer, cash for gold Kashmir");
-    ogTitleMeta.setAttribute('content', "SGC Gold - Gold Loan Settlement & Gold Buyer Chandigarh Tricity");
-    ogDescMeta.setAttribute('content', "Release your pledged gold loan at Muthoot, Manappuram or IIFL. SGC Group settles your bank dues and buys back your gold surplus at the highest spot rates across Chandigarh, Mohali, Panchkula & Srinagar.");
-    ogUrlMeta.setAttribute('content', window.location.origin + '/?division=gold');
-    canonicalLink.setAttribute('href', window.location.origin + '/?division=gold');
+    ogTitleMeta.setAttribute('content', "SGC Gold Chandigarh – Sell Gold & Pledged Gold Loan Release");
+    ogDescMeta.setAttribute('content', "Release pledged gold loans at Muthoot, Manappuram or banks and sell gold at live IBJA rates with instant payout in Chandigarh, Mohali, Panchkula & Srinagar.");
+    ogUrlMeta.setAttribute('content', "https://www.sgcindia.org/");
+    canonicalLink.setAttribute('href', "https://www.sgcindia.org/");
 
     // Schema Markup
     const schema = {
@@ -133,13 +133,13 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
       "@graph": [
         {
           "@type": "FinancialService",
-          "@id": window.location.origin + "/?division=gold#financialservice",
+          "@id": "https://www.sgcindia.org/#gold-financialservice",
           "name": "SGC Gold Buying & Pledged Gold Loan Settlement Desk",
           "description": "SGC Gold is the Chandigarh Tricity and Srinagar region's premier gold buyer and finance consultancy, specializing in releasing pledged gold loans from Muthoot, Manappuram, IIFL and commercial banks, with XRF spectrometer testing.",
-          "url": window.location.origin + "/?division=gold",
+          "url": "https://www.sgcindia.org/",
           "telephone": "+919186376081",
           "priceRange": "₹₹₹",
-          "image": window.location.origin + "/src/assets/images/sgc_gold_jewelry_1779942518913.png",
+          "image": "https://www.sgcindia.org/og-sgc-gold.jpg",
           "address": [
             {
               "@type": "PostalAddress",
@@ -625,9 +625,10 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
             <div className="relative w-full max-w-[420px] aspect-[4/5] rounded-xl overflow-hidden border border-stone-300 dark:border-yellow-500/20 shadow-xl dark:shadow-2xl">
               <img
                 src={sgcGold}
-                alt="SGC Certified Gold Buyers - Computerized Purity Testing &amp; Mortgaged Gold Loan Release Desk"
+                alt="SGC Certified Gold Buyers - Computerized Purity Testing & Mortgaged Gold Loan Release Desk"
                 referrerPolicy="no-referrer"
-                loading="lazy"
+                fetchPriority="high"
+                decoding="async"
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-stone-950/90 via-stone-950/20 to-transparent flex flex-col justify-end p-6">
@@ -1050,9 +1051,10 @@ export default function GoldWebsite({ onBackToParent, onSubmitInquiry }) {
               <div className="relative aspect-[1.1] rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(112,98,82,0.18)] dark:shadow-2xl border border-[#e5d9c9] dark:border-yellow-500/20">
                 <img
                   src={elderlyLadyGold}
-                  alt="Gold Jewellery Verification &amp; Computerized Assaying - SGC Gold Buyers Chandigarh, Mohali, Panchkula &amp; Srinagar"
+                  alt="Gold Jewellery Verification & Computerized Assaying - SGC Gold Buyers Chandigarh, Mohali, Panchkula & Srinagar"
                   referrerPolicy="no-referrer"
                   loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover"
                 />
               </div>

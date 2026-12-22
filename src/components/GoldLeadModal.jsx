@@ -5,7 +5,7 @@ import {
   Scale, Building2, ArrowRight,
   MessageCircle, ChevronDown
 } from 'lucide-react';
-import sgcLogo from '../assets/images/sgc_logo_uploaded.png';
+import sgcLogo from '../assets/images/sgc_logo_uploaded.webp';
 import { submitToFormBold } from '../lib/formbold';
 import { pushGoldLeadToSheetsWebhook } from '../lib/googleSheets';
 import { useLiveGoldRates } from '../services/goldRateService';

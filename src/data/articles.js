@@ -1,6 +1,6 @@
-import sgcGold from '../assets/images/sgc_gold_jewelry_1779942518913.png';
-import sgcBuilding from '../assets/images/sgc_building_1779942492829.png';
-import elderlyLadyGold from '../assets/images/elderly_lady_gold_1779958425132.png';
+import sgcGold from '../assets/images/sgc_gold_jewelry_1779942518913.webp';
+import sgcBuilding from '../assets/images/sgc_building_1779942492829.webp';
+import elderlyLadyGold from '../assets/images/elderly_lady_gold_1779958425132.webp';
 import mubashirAvatar from '../assets/images/Mubashir Ahmad Lone.jpeg';
 import nasirAvatar from '../assets/images/Sayed Nasir.jpeg';
 

@@ -1,8 +1,8 @@
 import { motion } from 'motion/react';
 import { ArrowRight, Sparkles, Utensils, Building2 } from 'lucide-react';
-import sgcGold from '../assets/images/sgc_gold_jewelry_1779942518913.png';
-import salafiyaCatering from '../assets/images/salafiya_catering_1779942543592.png';
-import salafiRealestate from '../assets/images/salafi_realestate_1779942569443.png';
+import sgcGold from '../assets/images/sgc_gold_jewelry_1779942518913.webp';
+import salafiyaCatering from '../assets/images/salafiya_catering_1779942543592.webp';
+import salafiRealestate from '../assets/images/salafi_realestate_1779942569443.webp';
 
 export default function BusinessSection({ onExploreBusiness }) {
   const businesses = [
@@ -125,6 +125,8 @@ export default function BusinessSection({ onExploreBusiness }) {
                         : "Salafi Realestate & Land Developers - Commercial Plots, Premium Lands, & Office Spaces in Srinagar & Chandigarh"
                     }
                     referrerPolicy="no-referrer"
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                   />
                   

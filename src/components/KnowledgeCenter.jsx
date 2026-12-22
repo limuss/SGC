@@ -137,7 +137,7 @@ export default function KnowledgeCenter({ onBackToParent, onSubmitInquiry }) {
           "name": "Salafiya Group of Companies",
           "logo": {
             "@type": "ImageObject",
-            "url": "https://sgcindia.org/src/assets/images/sgc_logo_uploaded.png"
+            "url": "https://www.sgcindia.org/sgc-logo.png"
           }
         },
         "mainEntityOfPage": {
@@ -465,6 +465,8 @@ export default function KnowledgeCenter({ onBackToParent, onSubmitInquiry }) {
                           src={article.featuredImage} 
                           alt={article.title}
                           referrerPolicy="no-referrer"
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover transition-transform duration-550 group-hover:scale-105"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-stone-950/85 via-stone-950/20 to-transparent" />
@@ -506,6 +508,8 @@ export default function KnowledgeCenter({ onBackToParent, onSubmitInquiry }) {
                                 <img 
                                   src={article.author.avatar} 
                                   alt={article.author.name} 
+                                  loading="lazy"
+                                  decoding="async"
                                   className="w-full h-full object-cover" 
                                   referrerPolicy="no-referrer" 
                                 />
