@@ -30,6 +30,7 @@ export default function GoldLeadModal({ isOpen, onClose, onSubmitInquiry }) {
   const [showMoreOptions, setShowMoreOptions] = useState(false);
 
   const nameInputRef = useRef(null);
+  const callSubmitLockRef = useRef(false);
 
   useEffect(() => {
     if (isOpen && !isSuccess) {
@@ -50,32 +51,25 @@ export default function GoldLeadModal({ isOpen, onClose, onSubmitInquiry }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setErrorMessage('');
-
-    if (!name.trim()) {
-      setErrorMessage('Please enter your full name');
-      return;
-    }
-
+  const buildLeadPayload = ({ isCallAction = false } = {}) => {
     const cleanPhone = phone.replace(/[^0-9+]/g, '');
-    if (!cleanPhone || cleanPhone.length < 8) {
-      setErrorMessage('Please enter a valid 10-digit mobile or WhatsApp number');
-      return;
-    }
+    const finalWeight =
+      selectedWeight === 'Custom'
+        ? customWeight
+          ? `${customWeight}g`
+          : 'Unspecified'
+        : selectedWeight;
 
-    setIsSubmitting(true);
+    const serviceLabel =
+      serviceType === 'pledged_release'
+        ? 'Pledged Gold Loan Settlement & Bank Release'
+        : serviceType === 'sell_gold'
+        ? 'Sell Physical Gold Ornaments for Instant Cash'
+        : 'Free German XRF Spectrometer Purity Assay';
 
-    const finalWeight = selectedWeight === 'Custom' ? (customWeight ? `${customWeight}g` : 'Unspecified') : selectedWeight;
-    
-    let constructedMessage = `[Instant Lead Form] Service: ${
-      serviceType === 'pledged_release' 
-        ? 'Pledged Gold Loan Settlement & Bank Release' 
-        : serviceType === 'sell_gold' 
-        ? 'Sell Physical Gold Ornaments for Instant Cash' 
-        : 'Free German XRF Spectrometer Purity Assay'
-    }. `;
+    let constructedMessage = isCallAction
+      ? `[Instant Lead Form] [Clicked Give Us a Call: +91 91863 76081] Service: ${serviceLabel}. `
+      : `[Instant Lead Form] Service: ${serviceLabel}. `;
     constructedMessage += `Est. Weight: ${finalWeight}. `;
     if (serviceType === 'pledged_release') {
       constructedMessage += `Lender: ${selectedLender}. `;
@@ -95,29 +89,121 @@ export default function GoldLeadModal({ isOpen, onClose, onSubmitInquiry }) {
       minute: '2-digit'
     });
 
-    const leadPayload = {
-      id: inquiryId,
-      date: submittedDate,
-      name: name.trim(),
-      phone: cleanPhone,
-      email: 'Direct Lead Form (SGC Gold)',
-      businessSection: 'gold',
-      service: serviceType === 'pledged_release' 
-        ? 'Pledged Gold Loan Settlement & Bank Release' 
-        : serviceType === 'sell_gold' 
-        ? 'Sell Physical Gold Ornaments for Instant Cash' 
-        : 'Free German XRF Spectrometer Purity Assay',
-      source: 'Instant Gold Lead Modal',
-      goldWeight: finalWeight,
-      lender: serviceType === 'pledged_release' ? selectedLender : undefined,
-      loanAmount: serviceType === 'pledged_release' && loanAmount ? `₹${loanAmount}` : undefined,
-      city: city,
-      location: city,
-      notes: notes.trim(),
-      message: constructedMessage,
-      status: 'new',
-      syncedToSheets: false
+    const resolvedName = name.trim() || 'Direct Call Visitor';
+    const resolvedPhone =
+      cleanPhone && cleanPhone.length >= 5 ? cleanPhone : 'Direct Call Click';
+    const resolvedNotes = isCallAction
+      ? notes.trim()
+        ? `${notes.trim()} (Clicked Give Us a Call +91 91863 76081)`
+        : 'Clicked Give Us a Call (+91 91863 76081)'
+      : notes.trim();
+
+    return {
+      leadPayload: {
+        id: inquiryId,
+        date: submittedDate,
+        name: resolvedName,
+        phone: resolvedPhone,
+        email: isCallAction
+          ? 'Direct Call Button (SGC Gold)'
+          : 'Direct Lead Form (SGC Gold)',
+        businessSection: 'gold',
+        service: serviceLabel,
+        source: isCallAction
+          ? 'Instant Gold Lead Modal (Call)'
+          : 'Instant Gold Lead Modal',
+        goldWeight: finalWeight,
+        lender: serviceType === 'pledged_release' ? selectedLender : undefined,
+        loanAmount:
+          serviceType === 'pledged_release' && loanAmount
+            ? `₹${loanAmount}`
+            : undefined,
+        city: city,
+        location: city,
+        notes: resolvedNotes,
+        message: constructedMessage,
+        status: 'new',
+        syncedToSheets: false
+      },
+      finalWeight,
+      cleanPhone
     };
+  };
+
+  const handleCallClick = () => {
+    const { leadPayload, finalWeight } = buildLeadPayload({ isCallAction: true });
+
+    if (typeof window !== 'undefined' && window.dataLayer) {
+      window.dataLayer.push({
+        event: 'gold_modal_call_click',
+        event_category: 'Contact',
+        event_label: '+91 91863 76081',
+        phone: '+919186376081',
+        service: leadPayload.service,
+        gold_weight: finalWeight,
+        city: city,
+        source: 'Instant Gold Lead Modal'
+      });
+      window.dataLayer.push({
+        event: 'generate_lead',
+        event_category: 'Lead',
+        event_label: `${leadPayload.service} (Call)`,
+        service: leadPayload.service,
+        gold_weight: finalWeight,
+        city: city
+      });
+      window.dataLayer.push({
+        event: 'conversion',
+        conversion_event: 'gold_call_clicked'
+      });
+    }
+
+    // Prevent duplicate recording on rapid double-taps while still allowing native tel: dialer
+    if (callSubmitLockRef.current) return;
+    callSubmitLockRef.current = true;
+    setTimeout(() => {
+      callSubmitLockRef.current = false;
+    }, 3000);
+
+    // Record the form asynchronously through the exact same Google Sheets + Firestore + FormBold + Formspree flow
+    void (async () => {
+      try {
+        const webhookResult = await Promise.race([
+          pushGoldLeadToSheetsWebhook(leadPayload).catch((err) => {
+            console.warn('[GoldLeadModal] Call-click Google Sheets auto-save note:', err);
+            return { success: false };
+          }),
+          new Promise((resolve) => setTimeout(() => resolve({ timedOut: true }), 450))
+        ]);
+        if (webhookResult && webhookResult.success) {
+          leadPayload.syncedToSheets = true;
+        }
+      } catch {
+        // Non-blocking: lead is always persisted to Cloud Firestore
+      }
+
+      onSubmitInquiry(leadPayload, { skipWhatsAppRedirect: true });
+    })();
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setErrorMessage('');
+
+    if (!name.trim()) {
+      setErrorMessage('Please enter your full name');
+      return;
+    }
+
+    const cleanPhone = phone.replace(/[^0-9+]/g, '');
+    if (!cleanPhone || cleanPhone.length < 8) {
+      setErrorMessage('Please enter a valid 10-digit mobile or WhatsApp number');
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    const { leadPayload, finalWeight } = buildLeadPayload({ isCallAction: false });
 
     submitToFormBold(leadPayload).catch((err) => {
       console.warn('[GoldLeadModal] FormBold direct transmission note:', err);
@@ -586,17 +672,7 @@ export default function GoldLeadModal({ isOpen, onClose, onSubmitInquiry }) {
 
                     <a
                       href="tel:+919186376081"
-                      onClick={() => {
-                        if (typeof window !== 'undefined' && window.dataLayer) {
-                          window.dataLayer.push({
-                            event: 'gold_modal_call_click',
-                            event_category: 'Contact',
-                            event_label: '+91 91863 76081',
-                            phone: '+919186376081',
-                            source: 'Instant Gold Lead Modal'
-                          });
-                        }
-                      }}
+                      onClick={handleCallClick}
                       className="w-full min-h-[50px] sm:min-h-[52px] bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 active:scale-[0.98] text-white dark:text-stone-950 py-2.5 px-2.5 sm:px-5 rounded-xl transition-all shadow-md flex items-center justify-center gap-2 sm:gap-2.5 cursor-pointer border border-emerald-700/30 dark:border-emerald-400/50"
                       id="gold-lead-modal-call-btn"
                       aria-label="Give us a call at +91 91863 76081"

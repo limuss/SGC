@@ -371,7 +371,7 @@ export default function App() {
   };
 
   // Callback to submit a new client inquiry
-  const handleAddInquiry = async (newInq) => {
+  const handleAddInquiry = async (newInq, options = {}) => {
     const formattedInq = {
       ...newInq,
       id: newInq.id || `inq-${Date.now()}`,
@@ -433,6 +433,7 @@ export default function App() {
     try {
       fetch('https://formspree.io/f/xzdldwdo', {
         method: 'POST',
+        keepalive: true,
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json'
@@ -457,6 +458,16 @@ export default function App() {
       });
     } catch (formspreeErr) {
       console.error('[App] Formspree submission failed:', formspreeErr);
+    }
+
+    if (options.skipWhatsAppRedirect) {
+      addToast(
+        'Call Request Recorded!',
+        'success',
+        'Opening phone dialer for +91 91863 76081...',
+        4000
+      );
+      return;
     }
 
     addToast(
