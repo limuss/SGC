@@ -2,131 +2,119 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
   getAuth,
   signInWithPopup,
-  signInWithRedirect,
-  getRedirectResult,
   browserPopupRedirectResolver,
   GoogleAuthProvider,
   onAuthStateChanged,
   signOut
 } from 'firebase/auth';
-import firebaseConfig from '../../firebase-applet-config.json';
 import {
-  supabase,
-  isSupabaseAvailable,
-  saveInquiryToSupabase,
-  updateInquiryInSupabase,
-  fetchSupabaseInquiries
-} from './supabaseClient';
+  getFirestore,
+  collection,
+  doc,
+  getDoc,
+  getDocFromServer,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  query,
+  orderBy,
+  limit,
+  onSnapshot,
+  serverTimestamp
+} from 'firebase/firestore';
+import firebaseConfig from '../../firebase-applet-config.json';
 
-// Least-privilege Google Workspace scope for creating and updating SGC Gold Leads Google Sheets
-export const GOOGLE_SHEETS_SCOPES = [
-  'https://www.googleapis.com/auth/spreadsheets'
+export const ADMIN_EMAILS = [
+  'salafimubashirlone@gmail.com',
+  'salafiyagroupodcompanies@gmail.com',
+  'salafiyagroupofcompanies@gmail.com',
+  'muslimnazirlonekmr@gmail.com'
 ];
 
-// Reuse existing Firebase app instance if already initialized
+export const OperationType = {
+  CREATE: 'create',
+  UPDATE: 'update',
+  DELETE: 'delete',
+  LIST: 'list',
+  GET: 'get',
+  WRITE: 'write'
+};
+
+// Initialize Firebase App, Auth, and named Enterprise Cloud Firestore database
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 export const auth = getAuth(app);
+export const db = firebaseConfig.firestoreDatabaseId
+  ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
+  : getFirestore(app);
 
-// Pre-configure GoogleAuthProvider synchronously so signInWithPopup preserves the browser user-gesture token
-const googleSheetsProvider = new GoogleAuthProvider();
-GOOGLE_SHEETS_SCOPES.forEach((scope) => googleSheetsProvider.addScope(scope));
-googleSheetsProvider.setCustomParameters({ prompt: 'select_account' });
+// Standard Firebase Google Sign-In provider (identity only — NO Workspace/Sheets OAuth scopes)
+const googleAdminProvider = new GoogleAuthProvider();
+googleAdminProvider.setCustomParameters({ prompt: 'select_account' });
 
-// In-memory-only cache for Google Workspace OAuth access token (never stored in localStorage/sessionStorage)
-let isSigningIn = false;
-let cachedSheetsAccessToken = null;
-let redirectCheckPromise = null;
-
-// Clear cached access token automatically whenever Firebase auth signs out
-onAuthStateChanged(auth, (user) => {
-  if (!user) {
-    cachedSheetsAccessToken = null;
-  }
-});
-
-/**
- * Capture any pending OAuth token if the user returned from a top-level redirect sign-in.
- */
-function ensureRedirectResultChecked() {
-  if (!redirectCheckPromise) {
-    redirectCheckPromise = getRedirectResult(auth, browserPopupRedirectResolver)
-      .then((result) => {
-        if (result) {
-          const credential = GoogleAuthProvider.credentialFromResult(result);
-          if (credential?.accessToken) {
-            cachedSheetsAccessToken = credential.accessToken;
-          }
-          return result;
-        }
-        return null;
-      })
-      .catch((err) => {
-        console.warn('[GoogleAuth] Redirect check skipped:', err?.code || err?.message);
-        return null;
-      });
-  }
-  return redirectCheckPromise;
-}
-
-/**
- * Initialize Workspace auth listener for Google Sheets Hub.
- * Calls onAuthSuccess only when both user and in-memory access token are available.
- */
-export function initGoogleSheetsAuth(onAuthSuccess, onAuthFailure) {
-  let active = true;
-  let unsubscribe = () => {};
-
-  ensureRedirectResultChecked().finally(() => {
-    if (!active) return;
-    unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (user) {
-        if (cachedSheetsAccessToken) {
-          if (onAuthSuccess) onAuthSuccess(user, cachedSheetsAccessToken);
-        } else if (!isSigningIn) {
-          cachedSheetsAccessToken = null;
-          if (onAuthFailure) onAuthFailure();
-        }
-      } else {
-        cachedSheetsAccessToken = null;
-        if (onAuthFailure) onAuthFailure();
-      }
-    });
-  });
-
-  return () => {
-    active = false;
-    unsubscribe();
+// Structured Firestore error handler
+export function handleFirestoreError(error, operationType, path) {
+  const errInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: auth.currentUser?.uid || null,
+      email: auth.currentUser?.email || null,
+      emailVerified: auth.currentUser?.emailVerified ?? null,
+      isAnonymous: auth.currentUser?.isAnonymous ?? null,
+      tenantId: auth.currentUser?.tenantId || null,
+      providerInfo:
+        auth.currentUser?.providerData?.map((provider) => ({
+          providerId: provider.providerId,
+          email: provider.email
+        })) || []
+    },
+    operationType,
+    path
   };
+  console.error('Firestore Error:', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
+}
+
+// Startup connectivity test against Cloud Firestore
+async function testConnection() {
+  try {
+    await getDocFromServer(doc(db, 'test', 'connection'));
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('the client is offline')) {
+      console.error('[Firestore] Please check your Firebase configuration — client is offline.');
+    }
+  }
+}
+testConnection();
+
+/**
+ * Verify that the Firebase user has a verified email matching the approved SGC Admin allowlist.
+ */
+export function isAuthorizedAdmin(user) {
+  if (!user || !user.email) return false;
+  return Boolean(user.emailVerified) && ADMIN_EMAILS.includes(user.email.toLowerCase());
 }
 
 /**
- * Sign in with Google requesting Google Sheets scope and cache the OAuth access token in memory.
+ * Sign in to the SGC Admin Portal using standard Firebase Google Sign-In (popup).
  */
-export async function signInWithGoogleSheets() {
+export async function loginWithGoogle() {
+  const result = await signInWithPopup(auth, googleAdminProvider, browserPopupRedirectResolver);
+  return result ? result.user : null;
+}
+
+/**
+ * Sign out of Firebase Authentication.
+ */
+export async function logoutUser() {
   try {
-    isSigningIn = true;
-    const result = await signInWithPopup(auth, googleSheetsProvider, browserPopupRedirectResolver);
-    const credential = GoogleAuthProvider.credentialFromResult(result);
-    if (!credential?.accessToken) {
-      throw new Error('Google Sign-In completed, but Google Sheets permission was not granted. Please check the Sheets permission box and try again.');
-    }
-    cachedSheetsAccessToken = credential.accessToken;
-    return { user: result.user, accessToken: cachedSheetsAccessToken };
+    await signOut(auth);
   } catch (err) {
-    // If popup is blocked AND we are in a top-level tab (not an iframe), fall back to full-page redirect
-    const isInIframe = typeof window !== 'undefined' && window.self !== window.top;
-    if (err?.code === 'auth/popup-blocked' && !isInIframe) {
-      await signInWithRedirect(auth, googleSheetsProvider, browserPopupRedirectResolver);
-      return null;
-    }
-    throw err;
-  } finally {
-    isSigningIn = false;
+    console.error('[Firebase Auth] Error signing out:', err);
   }
 }
 
 /**
- * Translate Firebase Auth error codes into clear, actionable guidance.
+ * Translate Firebase Auth error codes into clear, plain-language guidance.
  */
 export function formatGoogleAuthError(err) {
   const code = err?.code || '';
@@ -134,237 +122,369 @@ export function formatGoogleAuthError(err) {
 
   if (code === 'auth/popup-blocked') {
     return isInIframe
-      ? 'Your browser blocked the Google Sign-In popup inside the preview frame. Click "Open in New Tab" below, or allow pop-ups in your browser address bar and try again.'
-      : 'Your browser blocked the Google Sign-In popup. Please allow pop-ups for this site in your browser address bar and click Sign in with Google again.';
+      ? 'Your browser blocked the Google Sign-In pop-up inside this preview frame. Click "Open in New Tab to Sign In" below, or allow pop-ups in your browser bar.'
+      : 'Your browser blocked the Google Sign-In pop-up. Please allow pop-ups for this site and click Sign in with Google again.';
   }
   if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-    return 'The Google Sign-In window was closed before completing sign-in. If Google shows "Google hasn\'t verified this app", click Advanced → Continue, and make sure you sign in with your authorized Google account.';
+    return 'The Google Sign-In window was closed before completing sign-in. Click "Sign in with Google" to try again.';
   }
   if (code === 'auth/unauthorized-domain') {
     const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
-    return `Google Sign-In is not authorized on "${host}". Open the app from your primary AI Studio preview URL or add this domain under Firebase Authentication → Authorized domains.`;
+    return `Google Sign-In is not authorized on "${host}". Open the app using your primary preview or deployed URL.`;
   }
   if (code === 'auth/operation-not-supported-in-this-environment') {
-    return 'Browser privacy settings blocked sign-in inside this embedded frame. Click "Open in New Tab" below to sign in with Google directly.';
+    return 'Browser privacy settings blocked sign-in inside this embedded frame. Click "Open in New Tab to Sign In" below.';
   }
   if (code === 'auth/network-request-failed') {
-    return 'Network error while contacting Google Sign-In. Please check your internet connection or disable strict tracker blockers for this site.';
+    return 'Network error contacting Google Sign-In. Check your internet connection or disable strict tracker blockers for this site.';
   }
 
   return err?.message
     ? `Google Sign-In failed (${code || 'error'}): ${err.message}`
-    : 'Google Sign-In could not be completed. Please try opening the app in a new browser tab and signing in again.';
+    : 'Google Sign-In could not be completed. Please try opening the app in a new tab and signing in again.';
 }
 
-/**
- * Return the in-memory Google Sheets OAuth access token (or null if expired/not signed in).
- */
-export function getGoogleSheetsAccessToken() {
-  return cachedSheetsAccessToken;
-}
+// ============================================================================
+// LOCAL CACHE HELPERS (For public visitors' own "My Inquiries" inbox)
+// ============================================================================
 
-/**
- * Clear the in-memory access token (e.g., on HTTP 401 unauthorized from Sheets API).
- */
-export function clearGoogleSheetsAccessToken() {
-  cachedSheetsAccessToken = null;
-}
+const LOCAL_STORAGE_KEY = 'sgc_customer_inquiries';
 
-// Keep an in-memory list of subscribers for local storage updates
-let subscribers = [];
-
-// Helper to get local storage inquiries
-const getLocalInquiries = () => {
+export const getLocalInquiries = () => {
   try {
-    const raw = localStorage.getItem('sgc_customer_inquiries');
+    const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
     return raw ? JSON.parse(raw) : [];
   } catch (e) {
-    console.error('Error reading sgc_customer_inquiries:', e);
+    console.error('Error reading local inquiries cache:', e);
     return [];
   }
 };
 
-// Helper to save local storage inquiries and notify subscribers
-const saveLocalInquiries = (inquiries) => {
+export const saveLocalInquiries = (inquiries) => {
   try {
-    localStorage.setItem('sgc_customer_inquiries', JSON.stringify(inquiries));
-    subscribers.forEach((callback) => {
-      try {
-        callback([...inquiries]);
-      } catch (err) {
-        console.error('Subscriber callback error:', err);
-      }
-    });
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(inquiries));
   } catch (e) {
-    console.error('Error saving sgc_customer_inquiries:', e);
+    console.error('Error writing local inquiries cache:', e);
   }
 };
 
-// Listen to local storage changes from other tabs as well
-if (typeof window !== 'undefined') {
-  window.addEventListener('storage', (event) => {
-    if (event.key === 'sgc_customer_inquiries') {
-      const newInquiries = getLocalInquiries();
-      subscribers.forEach((callback) => callback(newInquiries));
+// ============================================================================
+// FIRESTORE VALIDATION & PAYLOAD SANITIZERS (Synchronized with firestore.rules)
+// ============================================================================
+
+const VALID_SECTIONS = new Set(['gold', 'catering', 'real_estate', 'general']);
+const VALID_STATUSES = new Set(['new', 'contacted', 'processed', 'declined']);
+
+function trimStr(val, maxLen, fallback = '') {
+  if (typeof val !== 'string') return fallback;
+  return val.trim().slice(0, maxLen);
+}
+
+function sanitizeId(rawId) {
+  const cleaned = String(rawId || `inq-${Date.now()}`)
+    .replace(/[^a-zA-Z0-9_-]/g, '-')
+    .slice(0, 128);
+  return cleaned.length >= 3 ? cleaned : `inq-${Date.now()}`;
+}
+
+function buildInquiryCreatePayload(inquiryData) {
+  const id = sanitizeId(inquiryData.id);
+  const businessSection = VALID_SECTIONS.has(inquiryData.businessSection)
+    ? inquiryData.businessSection
+    : 'general';
+
+  const name = trimStr(inquiryData.name, 120) || 'Website Visitor';
+  const phone = trimStr(inquiryData.phone, 40) || 'Not Provided';
+  const message = trimStr(inquiryData.message, 3000) || 'Customer requested consultation.';
+  const date =
+    trimStr(inquiryData.date, 80) ||
+    new Date().toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+
+  const payload = {
+    id,
+    name,
+    phone,
+    businessSection,
+    message,
+    date,
+    status: 'new',
+    adminNotes: '',
+    syncedToSheets: Boolean(inquiryData.syncedToSheets),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  };
+
+  const optionalStringLimits = [
+    ['email', 160],
+    ['service', 160],
+    ['source', 100],
+    ['goldWeight', 40],
+    ['lender', 100],
+    ['loanAmount', 40],
+    ['city', 80],
+    ['location', 120],
+    ['notes', 1000]
+  ];
+
+  optionalStringLimits.forEach(([key, maxLen]) => {
+    if (typeof inquiryData[key] === 'string' && inquiryData[key].trim()) {
+      payload[key] = inquiryData[key].trim().slice(0, maxLen);
     }
   });
+
+  return payload;
 }
 
-// 1. Subscribe to inquiries
-export function subscribeToFirestoreInquiries(callback) {
-  subscribers.push(callback);
-  const currentInquiries = getLocalInquiries();
-  callback(currentInquiries);
+// ============================================================================
+// FIRESTORE INQUIRIES CRUD & REAL-TIME SUBSCRIPTION
+// ============================================================================
 
-  return () => {
-    subscribers = subscribers.filter((cb) => cb !== callback);
-  };
-}
-
-// 2. Save inquiry to local cache + Supabase
+/**
+ * Save a new customer inquiry directly to Cloud Firestore (public validated create)
+ * and cache locally for the visitor's session.
+ */
 export async function saveInquiryToFirestore(inquiryData) {
-  const current = getLocalInquiries();
+  const payload = buildInquiryCreatePayload(inquiryData);
+  const path = `inquiries/${payload.id}`;
 
-  const newInquiry = {
-    ...inquiryData,
-    id: inquiryData.id || `inq-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-    createdAt: inquiryData.createdAt || { seconds: Math.floor(Date.now() / 1000) },
-    date: inquiryData.date || new Date().toLocaleString()
+  // Update local browser cache immediately for visitor's own inbox
+  const current = getLocalInquiries();
+  const localCopy = {
+    ...payload,
+    createdAt: { seconds: Math.floor(Date.now() / 1000) },
+    updatedAt: { seconds: Math.floor(Date.now() / 1000) }
+  };
+  const existsLocally = current.some((item) => item && item.id === payload.id);
+  const updatedLocal = existsLocally
+    ? current.map((item) => (item.id === payload.id ? { ...item, ...localCopy } : item))
+    : [localCopy, ...current];
+  saveLocalInquiries(updatedLocal);
+
+  try {
+    await setDoc(doc(db, 'inquiries', payload.id), payload);
+    return localCopy;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+/**
+ * Subscribe in real time to Cloud Firestore inquiries (strictly for verified SGC admins).
+ */
+export function subscribeToFirestoreInquiries(callback, onError) {
+  if (!isAuthorizedAdmin(auth.currentUser)) {
+    return () => {};
+  }
+
+  const path = 'inquiries';
+  const liveQuery = query(
+    collection(db, path),
+    orderBy('createdAt', 'desc'),
+    limit(200)
+  );
+
+  return onSnapshot(
+    liveQuery,
+    (snapshot) => {
+      const items = snapshot.docs.map((docSnap) => ({
+        id: docSnap.id,
+        ...docSnap.data()
+      }));
+      callback(items);
+    },
+    (error) => {
+      if (onError) onError(error);
+      try {
+        handleFirestoreError(error, OperationType.LIST, path);
+      } catch (logged) {
+        // Error already structured & logged
+      }
+    }
+  );
+}
+
+/**
+ * Update allowed admin fields (status, adminNotes, syncedToSheets) on an inquiry in Firestore.
+ */
+export async function updateInquiryInFirestore(id, updatedFields) {
+  const cleanId = sanitizeId(id);
+  const current = getLocalInquiries();
+  const updatedLocal = current.map((inq) =>
+    inq.id === cleanId ? { ...inq, ...updatedFields } : inq
+  );
+  saveLocalInquiries(updatedLocal);
+
+  // Only verified admins are permitted to mutate inquiry documents in Firestore
+  if (!isAuthorizedAdmin(auth.currentUser)) {
+    return false;
+  }
+
+  const patch = {
+    updatedAt: serverTimestamp()
   };
 
-  // Avoid duplicate insertion if App.jsx already saved this ID locally
-  const alreadyExists = current.some((item) => item && item.id === newInquiry.id);
-  const updated = alreadyExists
-    ? current.map((item) => (item.id === newInquiry.id ? { ...item, ...newInquiry } : item))
-    : [newInquiry, ...current];
-
-  saveLocalInquiries(updated);
-
-  // Parallel sync to Supabase (non-blocking)
-  try {
-    await saveInquiryToSupabase(newInquiry);
-  } catch (supErr) {
-    console.warn('[Sync Engine] Supabase insert skipped:', supErr);
+  if (typeof updatedFields.status === 'string' && VALID_STATUSES.has(updatedFields.status)) {
+    patch.status = updatedFields.status;
+  }
+  if (typeof updatedFields.adminNotes === 'string') {
+    patch.adminNotes = updatedFields.adminNotes.slice(0, 2000);
+  }
+  if (typeof updatedFields.syncedToSheets === 'boolean') {
+    patch.syncedToSheets = updatedFields.syncedToSheets;
   }
 
-  return newInquiry;
+  const path = `inquiries/${cleanId}`;
+  try {
+    await updateDoc(doc(db, 'inquiries', cleanId), patch);
+    return true;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
 }
 
-// 3. Update inquiry status/fields locally + Supabase
-export async function updateInquiryInFirestore(id, updatedFields) {
+/**
+ * Permanently delete an inquiry from Cloud Firestore (verified SGC admins only).
+ */
+export async function deleteInquiryFromFirestore(id) {
+  const cleanId = sanitizeId(id);
   const current = getLocalInquiries();
-  const updated = current.map((inq) => {
-    if (inq.id === id) {
-      return { ...inq, ...updatedFields };
-    }
-    return inq;
-  });
-  saveLocalInquiries(updated);
+  saveLocalInquiries(current.filter((inq) => inq.id !== cleanId));
 
-  try {
-    await updateInquiryInSupabase(id, updatedFields);
-  } catch (supErr) {
-    console.warn('[Sync Engine] Supabase update skipped:', supErr);
+  if (!isAuthorizedAdmin(auth.currentUser)) {
+    return false;
   }
 
-  return true;
+  const path = `inquiries/${cleanId}`;
+  try {
+    await deleteDoc(doc(db, 'inquiries', cleanId));
+    return true;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+// ============================================================================
+// ONE-TIME GOOGLE SHEETS AUTO-SAVE WEBHOOK SETTING (settings/sheetsWebhook)
+// ============================================================================
+
+const SHEETS_SETTING_DOC_PATH = 'settings/sheetsWebhook';
+const SHEETS_SETTING_CACHE_KEY = 'sgc_gold_sheets_webhook_cache';
+
+let cachedWebhookSetting = null;
+
+function readCachedWebhookSetting() {
+  if (cachedWebhookSetting) return cachedWebhookSetting;
+  try {
+    const raw = localStorage.getItem(SHEETS_SETTING_CACHE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.webhookUrl === 'string') {
+        cachedWebhookSetting = {
+          webhookUrl: parsed.webhookUrl.trim(),
+          enabled: Boolean(parsed.enabled)
+        };
+        return cachedWebhookSetting;
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+}
+
+function writeCachedWebhookSetting(setting) {
+  cachedWebhookSetting = {
+    webhookUrl: (setting?.webhookUrl || '').trim(),
+    enabled: Boolean(setting?.enabled),
+    updatedBy: setting?.updatedBy || ''
+  };
+  try {
+    localStorage.setItem(SHEETS_SETTING_CACHE_KEY, JSON.stringify(cachedWebhookSetting));
+  } catch {
+    // ignore storage errors
+  }
 }
 
 /**
- * Fetch and synchronize data from Supabase to merge into local cache
+ * Load the global one-time Google Sheets Auto-Save URL from Cloud Firestore.
+ * Publicly readable so any website visitor's form submission pushes automatically.
  */
-export async function syncWithSupabase() {
+export async function getSheetsWebhookSetting(forceRefresh = false) {
+  if (!forceRefresh && cachedWebhookSetting) {
+    return cachedWebhookSetting;
+  }
+
   try {
-    const supabaseInquiries = await fetchSupabaseInquiries();
-    if (!supabaseInquiries) {
-      return getLocalInquiries();
-    }
-
-    const localInquiries = getLocalInquiries();
-    const mergedMap = new Map();
-
-    localInquiries.forEach((inq) => {
-      if (inq && inq.id) {
-        mergedMap.set(inq.id, inq);
-      }
-    });
-
-    supabaseInquiries.forEach((supInq) => {
-      if (!supInq || !supInq.id) return;
-      const existing = mergedMap.get(supInq.id);
-      if (existing) {
-        mergedMap.set(supInq.id, {
-          ...existing,
-          ...supInq,
-          status: supInq.status || existing.status || 'new',
-          adminNotes: supInq.adminNotes || existing.adminNotes || '',
-          syncedToSheets: Boolean(supInq.syncedToSheets || existing.syncedToSheets)
-        });
-      } else {
-        mergedMap.set(supInq.id, supInq);
-      }
-    });
-
-    const mergedList = Array.from(mergedMap.values());
-
-    mergedList.sort((a, b) => {
-      const getTimestamp = (inq) => {
-        if (typeof inq.id === 'string' && inq.id.startsWith('inq-')) {
-          const parts = inq.id.split('-');
-          if (parts[1]) return parseInt(parts[1], 10) || 0;
-        }
-        if (inq.createdAt && typeof inq.createdAt.seconds === 'number') {
-          return inq.createdAt.seconds * 1000;
-        }
-        return 0;
+    const snap = await getDoc(doc(db, 'settings', 'sheetsWebhook'));
+    if (snap.exists()) {
+      const data = snap.data();
+      const result = {
+        webhookUrl: typeof data.webhookUrl === 'string' ? data.webhookUrl.trim() : '',
+        enabled: Boolean(data.enabled),
+        updatedBy: typeof data.updatedBy === 'string' ? data.updatedBy : ''
       };
-      return getTimestamp(b) - getTimestamp(a);
-    });
+      writeCachedWebhookSetting(result);
+      return result;
+    }
 
-    saveLocalInquiries(mergedList);
-    return mergedList;
-  } catch (err) {
-    console.warn('[Sync Engine] Supabase sync skipped:', err);
-    return getLocalInquiries();
+    const envFallback = (import.meta.env.VITE_GOOGLE_SHEETS_WEBHOOK_URL || '').trim();
+    const emptySetting = {
+      webhookUrl: envFallback,
+      enabled: Boolean(envFallback),
+      updatedBy: ''
+    };
+    writeCachedWebhookSetting(emptySetting);
+    return emptySetting;
+  } catch (error) {
+    console.warn('[Firestore] Could not read sheetsWebhook setting, using local fallback:', error?.message);
+    return (
+      readCachedWebhookSetting() || {
+        webhookUrl: (import.meta.env.VITE_GOOGLE_SHEETS_WEBHOOK_URL || '').trim(),
+        enabled: Boolean(import.meta.env.VITE_GOOGLE_SHEETS_WEBHOOK_URL),
+        updatedBy: ''
+      }
+    );
   }
 }
 
 /**
- * Setup a websocket listener for real-time Postgres insertions/updates on Supabase
+ * Persist the one-time Google Sheets Auto-Save URL to Cloud Firestore (verified SGC admins only).
  */
-export function subscribeToSupabaseRealtime() {
-  if (!isSupabaseAvailable()) {
-    return () => {};
+export async function saveSheetsWebhookSetting({ webhookUrl, enabled }) {
+  if (!isAuthorizedAdmin(auth.currentUser)) {
+    throw new Error('Only authorized SGC administrators can update Auto-Save settings.');
   }
-  try {
-    const channel = supabase
-      .channel('public:inquiries')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'inquiries' }, () => {
-        syncWithSupabase();
-      })
-      .subscribe();
 
-    return () => {
-      supabase.removeChannel(channel);
+  const cleanUrl = (webhookUrl || '').trim();
+  const payload = {
+    webhookUrl: cleanUrl,
+    enabled: Boolean(enabled && cleanUrl),
+    updatedBy: auth.currentUser.email,
+    updatedAt: serverTimestamp()
+  };
+
+  try {
+    await setDoc(doc(db, 'settings', 'sheetsWebhook'), payload);
+    writeCachedWebhookSetting({
+      webhookUrl: payload.webhookUrl,
+      enabled: payload.enabled,
+      updatedBy: payload.updatedBy
+    });
+    return {
+      webhookUrl: payload.webhookUrl,
+      enabled: payload.enabled,
+      updatedBy: payload.updatedBy
     };
-  } catch (err) {
-    console.warn('[Sync Engine] Supabase Realtime subscription skipped:', err);
-    return () => {};
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, SHEETS_SETTING_DOC_PATH);
   }
 }
 
-// 4. Google Login for Admin Portal (uses real Firebase Auth + Sheets scope)
-export async function loginWithGoogle() {
-  const result = await signInWithGoogleSheets();
-  return result ? result.user : null;
-}
-
-// 5. Logout (clears in-memory OAuth access token and signs out of Firebase Auth)
-export async function logoutUser() {
-  cachedSheetsAccessToken = null;
-  try {
-    await signOut(auth);
-  } catch (err) {
-    console.error('Error signing out of Firebase:', err);
-  }
-}
+// Keep onAuthStateChanged export convenient for components
+export { onAuthStateChanged };

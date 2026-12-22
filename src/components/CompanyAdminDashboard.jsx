@@ -1,142 +1,170 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  X, Mail, Phone, Calendar, MessageSquare, Trash2, ClipboardCheck, 
-  Eye, EyeOff, Search, Filter, 
-  Download, FileText, Check, Save, ArrowLeft, Building, HelpCircle, HardDrive,
-  CheckCheck, AlertCircle, LogIn, LogOut, RotateCw, Settings
+import {
+  X,
+  Mail,
+  Phone,
+  Trash2,
+  ClipboardCheck,
+  Search,
+  Download,
+  FileText,
+  Save,
+  ArrowLeft,
+  HardDrive,
+  CheckCheck,
+  AlertCircle,
+  LogOut,
+  RotateCw,
+  Settings,
+  ExternalLink,
+  ShieldCheck,
+  Clock
 } from 'lucide-react';
-import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
-import { auth, loginWithGoogle, logoutUser, updateInquiryInFirestore, formatGoogleAuthError } from '../lib/firestorePlaceholder';
-import { onAuthStateChanged } from 'firebase/auth';
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid
+} from 'recharts';
+import {
+  auth,
+  isAuthorizedAdmin,
+  loginWithGoogle,
+  logoutUser,
+  updateInquiryInFirestore,
+  formatGoogleAuthError,
+  onAuthStateChanged
+} from '../lib/firestorePlaceholder';
 import { getFormBoldFormId, setFormBoldFormId, testFormBoldEndpoint } from '../lib/formbold';
 import { isInstantGoldQuoteLead } from '../lib/googleSheets';
 import { useTheme } from '../context/ThemeContext';
 import ThemeToggle from './ThemeToggle';
 import GoogleSheetsSyncHub from './GoogleSheetsSyncHub';
 
-const ADMIN_EMAILS = [
-  'salafimubashirlone@gmail.com',
-  'salafiyagroupodcompanies@gmail.com',
-  'salafiyagroupofcompanies@gmail.com',
-  'muslimnazirlonekmr@gmail.com'
-];
-
 export default function CompanyAdminDashboard({
   isOpen,
   onClose,
   inquiries,
   onDeleteInquiry,
-  onUpdateInquiries
+  onUpdateInquiries,
+  isLoadingLeads = false
 }) {
   const { isDark } = useTheme();
 
-  // Login authentication state
-  const [isAdminAuth, setIsAdminAuth] = useState(() => {
-    return sessionStorage.getItem('sgc_admin_authorized') === 'true';
-  });
+  // Google-only Firebase Auth state (no hardcoded usernames, passwords, hints, or sessionStorage bypass)
+  const [authReady, setAuthReady] = useState(false);
   const [googleAdminUser, setGoogleAdminUser] = useState(null);
-  const [usernameInput, setUsernameInput] = useState('');
-  const [passwordInput, setPasswordInput] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
+  const [isSigningIn, setIsSigningIn] = useState(false);
   const [loginError, setLoginError] = useState('');
+  const [showNewTabHelper, setShowNewTabHelper] = useState(false);
 
-  // Firebase Auth State synchronization
+  const isInIframe = typeof window !== 'undefined' && window.self !== window.top;
+  const isAdminAuth = Boolean(googleAdminUser);
+
+  // Sync verified SGC Admin session via Firebase Auth
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
       if (user) {
-        if (ADMIN_EMAILS.includes(user.email)) {
+        if (isAuthorizedAdmin(user)) {
           setGoogleAdminUser(user);
-          setIsAdminAuth(true);
-          sessionStorage.setItem('sgc_admin_authorized', 'true');
+          setLoginError('');
+          setShowNewTabHelper(false);
         } else {
           setGoogleAdminUser(null);
         }
       } else {
         setGoogleAdminUser(null);
       }
+      setAuthReady(true);
     });
     return () => unsubscribe();
   }, []);
 
   const handleGoogleSignIn = async () => {
     setLoginError('');
+    setShowNewTabHelper(false);
+    setIsSigningIn(true);
     try {
       const user = await loginWithGoogle();
       if (!user) return;
-      if (!ADMIN_EMAILS.includes(user.email)) {
+      if (!isAuthorizedAdmin(user)) {
+        const attemptedEmail = user.email || 'this Google account';
         await logoutUser();
-        setLoginError(`Unauthorized Google account (${user.email}). Please sign in with an authorized administrator email.`);
+        setLoginError(
+          `Access denied for ${attemptedEmail}. Please sign in with one of the authorized SGC administrator Gmail accounts.`
+        );
       }
     } catch (err) {
+      const code = err?.code || '';
+      if (
+        isInIframe &&
+        (code === 'auth/popup-blocked' ||
+          code === 'auth/operation-not-supported-in-this-environment' ||
+          code === 'auth/unauthorized-domain')
+      ) {
+        setShowNewTabHelper(true);
+      }
       setLoginError(formatGoogleAuthError(err));
+    } finally {
+      setIsSigningIn(false);
     }
   };
 
-  // Local Storage diagnostic state
+  const handleAdminLogout = async () => {
+    setGoogleAdminUser(null);
+    try {
+      await logoutUser();
+    } catch (err) {
+      console.error('Logout error:', err);
+    }
+  };
+
+  // Diagnostics state
   const [rtdbTests, setRtdbTests] = useState([]);
   const [isTestingRtdb, setIsTestingRtdb] = useState(false);
 
-  // Auto-run local storage diagnostics on load
-  const runRtdbDiagnostics = async () => {
+  const runDiagnostics = () => {
     setIsTestingRtdb(true);
     setTimeout(() => {
       const stored = localStorage.getItem('sgc_customer_inquiries');
       const count = stored ? JSON.parse(stored).length : 0;
-      const sizeEstimate = stored ? (stored.length * 2 / 1024).toFixed(2) : 0; // kB estimation
-      
+      const sizeEstimate = stored ? ((stored.length * 2) / 1024).toFixed(2) : '0.00';
+
       const tests = [
         {
-          region: 'Local Storage Engine',
-          status: 'success',
-          url: 'browser://localStorage/sgc_customer_inquiries',
-          details: `Active client-side storage cache running healthy. Total inquiries stored: ${count}`
+          region: 'Firebase Cloud Firestore',
+          status: googleAdminUser ? 'success' : 'warning',
+          url: googleAdminUser ? `firestore://${googleAdminUser.email}` : 'firestore://signed-out',
+          details: googleAdminUser
+            ? `Live Cloud Firestore stream active for verified admin ${googleAdminUser.email}. Total synced inquiries: ${inquiries.length}.`
+            : 'Sign in with Google to synchronize Cloud Firestore.'
         },
         {
-          region: 'Storage Integrity Check',
+          region: 'Local Browser Cache',
           status: 'success',
-          url: 'integrity-check://local-json-structure',
-          details: `Integrity of JSON format verified. Storage space used: ~${sizeEstimate} kB of 5,000.00 kB maximum.`
+          url: 'browser://localStorage/sgc_customer_inquiries',
+          details: `Offline backup cache healthy (${count} records, ~${sizeEstimate} kB used).`
         }
       ];
-
-      if (auth.currentUser) {
-        tests.push({
-          region: 'Firebase Cloud Firestore',
-          status: 'success',
-          url: `firestore://${auth.currentUser.email}`,
-          details: `Connected to Cloud Firestore live. Enforcing Zero-Trust rules for '${auth.currentUser.email}'. Real-time inquiries feed synchronized.`
-        });
-      } else {
-        tests.push({
-          region: 'Firebase Cloud Firestore',
-          status: 'warning',
-          url: 'firestore://disconnected',
-          details: 'Cloud database offline. Sign in with Google Admin to synchronize real-time lead updates.'
-        });
-      }
-
-      tests.push({
-        region: 'Supabase Cloud Postgres',
-        status: 'success',
-        url: 'https://lbqetridworfclomkoph.supabase.co',
-        details: 'Active relational PostgreSQL instance fully operational. Parallel lead saves and real-time query pipelines active.'
-      });
 
       const currentFormBoldId = getFormBoldFormId();
       const isCustomFormBold = currentFormBoldId && currentFormBoldId !== 'YOUR_FORMBOLD_ID';
       tests.push({
-        region: 'FormBold Serverless Relay',
+        region: 'FormBold Email Relay',
         status: isCustomFormBold ? 'success' : 'info',
         url: `https://formbold.com/s/${currentFormBoldId}`,
         details: isCustomFormBold
-          ? `Connected to FormBold Form [${currentFormBoldId}]. Direct webhook routing active for all website lead forms.`
-          : 'FormBold endpoint ready. Enter your FormBold Form ID below to route lead notifications directly to your inbox.'
+          ? `Connected to FormBold Form [${currentFormBoldId}] for instant email notifications.`
+          : 'Optional email relay ready. Enter a FormBold Form ID below to forward lead alerts.'
       });
 
       setRtdbTests(tests);
       setIsTestingRtdb(false);
-    }, 300);
+    }, 220);
   };
 
   // FormBold configuration state
@@ -163,23 +191,23 @@ export default function CompanyAdminDashboard({
     if (result.success) {
       setFormBoldStatus({
         state: 'success',
-        message: `Success! FormBold accepted the test payload for form [${cleanId}]. All website leads are active.`
+        message: `FormBold accepted the test payload for form [${cleanId}].`
       });
-      runRtdbDiagnostics();
+      runDiagnostics();
     } else {
       setFormBoldStatus({
         state: 'error',
-        message: `${result.message} (Form ID saved locally for testing).`
+        message: `${result.message} (Form ID saved locally).`
       });
-      runRtdbDiagnostics();
+      runDiagnostics();
     }
   };
 
   useEffect(() => {
     if (isOpen && isAdminAuth) {
-      runRtdbDiagnostics();
+      runDiagnostics();
     }
-  }, [isOpen, isAdminAuth]);
+  }, [isOpen, isAdminAuth, inquiries.length]);
 
   // Filter, search & sorting states
   const [searchQuery, setSearchQuery] = useState('');
@@ -187,113 +215,95 @@ export default function CompanyAdminDashboard({
   const [statusFilter, setStatusFilter] = useState('all');
   const [sortBy, setSortBy] = useState('newest');
 
-  // Selected Inquiry for Detail Inspector
+  // Selected Inquiry for Detail Inspector & inline delete confirmation
   const [selectedInquiry, setSelectedInquiry] = useState(null);
   const [adminNotesText, setAdminNotesText] = useState('');
+  const [pendingDeleteId, setPendingDeleteId] = useState(null);
   const [feedbackMsg, setFeedbackMsg] = useState(null);
 
   if (!isOpen) return null;
 
-  // Handle credentials authentication for Mubashir Lone
-  const handleAdminLogin = (e) => {
-    e.preventDefault();
-    setLoginError('');
-
-    const formattedUser = usernameInput.trim().toUpperCase();
-    const cleanPassword = passwordInput.trim();
-
-    if (formattedUser === 'MUBASHIRLONE' && cleanPassword === 'MUBASHIR@90') {
-      setIsAdminAuth(true);
-      sessionStorage.setItem('sgc_admin_authorized', 'true');
-      setUsernameInput('');
-      setPasswordInput('');
-    } else {
-      setLoginError('Invalid Administrator credentials. Please verify username and passcode.');
-    }
-  };
-
-  const handleAdminLogout = async () => {
-    setIsAdminAuth(false);
-    sessionStorage.removeItem('sgc_admin_authorized');
-    try {
-      await logoutUser();
-    } catch (err) {
-      console.error('Logout error:', err);
-    }
-  };
-
   // Helper labels & styling mappings
   const getBusinessLabel = (sect) => {
     switch (sect) {
-      case 'gold': return { text: 'SGC Gold Quote', style: 'bg-amber-500/10 text-amber-800 dark:text-yellow-500 border-amber-600/25 dark:border-yellow-500/25' };
-      case 'catering': return { text: 'Salafiya Catering', style: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-600/25 dark:border-emerald-500/25' };
-      case 'real_estate': return { text: 'Salafi Real Estate', style: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border-indigo-600/25 dark:border-indigo-500/25' };
-      default: return { text: 'General SGC', style: 'bg-stone-200/70 dark:bg-gray-500/10 text-stone-700 dark:text-gray-300 border-stone-300 dark:border-gray-500/25' };
+      case 'gold':
+        return {
+          text: 'SGC Gold',
+          style: 'text-amber-800 dark:text-yellow-400 font-semibold'
+        };
+      case 'catering':
+        return {
+          text: 'Salafiya Catering',
+          style: 'text-emerald-700 dark:text-emerald-400 font-semibold'
+        };
+      case 'real_estate':
+        return {
+          text: 'Salafi Real Estate',
+          style: 'text-indigo-700 dark:text-indigo-400 font-semibold'
+        };
+      default:
+        return {
+          text: 'General SGC',
+          style: 'text-stone-700 dark:text-gray-300 font-semibold'
+        };
     }
   };
 
   const getStatusLabelAndStyles = (status) => {
     const activeStatus = status || 'new';
     switch (activeStatus) {
-      case 'new': return { text: 'New Appointment', color: 'text-amber-800 dark:text-yellow-500 bg-amber-500/10 border-amber-600/30 dark:border-yellow-500/25 animate-pulse' };
-      case 'contacted': return { text: 'In Touch', color: 'text-blue-700 dark:text-blue-400 bg-blue-500/10 border-blue-600/25 dark:border-blue-500/25' };
-      case 'processed': return { text: 'Processed / Deal Closed', color: 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border-emerald-600/25 dark:border-emerald-500/25' };
-      case 'declined': return { text: 'Declined / Archival', color: 'text-stone-600 dark:text-gray-400 bg-stone-200/70 dark:bg-gray-500/10 border-stone-300 dark:border-gray-500/25' };
-      default: return { text: 'New Appointment', color: 'text-amber-800 dark:text-yellow-500 bg-amber-500/10 border-amber-600/30 dark:border-yellow-500/25' };
+      case 'new':
+        return {
+          text: 'New Lead',
+          color: 'text-amber-800 dark:text-yellow-400 bg-amber-50 dark:bg-yellow-500/10 border-amber-300/70 dark:border-yellow-500/25'
+        };
+      case 'contacted':
+        return {
+          text: 'In Touch',
+          color: 'text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-500/10 border-blue-200 dark:border-blue-500/25'
+        };
+      case 'processed':
+        return {
+          text: 'Deal Closed',
+          color: 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/25'
+        };
+      case 'declined':
+        return {
+          text: 'Archived',
+          color: 'text-stone-600 dark:text-gray-400 bg-stone-100 dark:bg-white/5 border-stone-200 dark:border-white/10'
+        };
+      default:
+        return {
+          text: 'New Lead',
+          color: 'text-amber-800 dark:text-yellow-400 bg-amber-50 dark:bg-yellow-500/10 border-amber-300/70 dark:border-yellow-500/25'
+        };
     }
   };
 
-  // Update status or notes for an inquiry both locally and in parent
+  // Update status or notes directly in Cloud Firestore + parent state
   const handleUpdateInquiryField = async (id, updatedFields) => {
-    const target = inquiries.find(i => i.id === id);
+    const target = inquiries.find((i) => i.id === id);
     if (!target) return;
 
     const merged = { ...target, ...updatedFields };
-
-    const updated = inquiries.map(inq => {
-      if (inq.id === id) {
-        return merged;
-      }
-      return inq;
-    });
-
+    const updated = inquiries.map((inq) => (inq.id === id ? merged : inq));
     onUpdateInquiries(updated);
 
-    // Sync status or notes update directly to Cloud Firestore if connected
-    if (auth.currentUser && ADMIN_EMAILS.includes(auth.currentUser.email)) {
-      try {
-        await updateInquiryInFirestore(id, updatedFields);
-        console.log('[Firestore] Successfully updated inquiry field:', id, updatedFields);
-      } catch (err) {
-        console.error('[Firestore] Failed to update inquiry field in cloud database:', err);
-      }
-    }
-
-    // If matching active inspector, sync details
     if (selectedInquiry && selectedInquiry.id === id) {
       setSelectedInquiry(merged);
     }
+
+    try {
+      await updateInquiryInFirestore(id, updatedFields);
+    } catch (err) {
+      console.error('[Firestore] Failed to update inquiry field:', err);
+      setFeedbackMsg({
+        type: 'error',
+        text: 'Could not save update to Cloud Firestore. Please verify your internet connection.'
+      });
+    }
   };
 
-  // Mark one or more SGC Gold Instant Quote leads as synced to Google Sheets
-  const handleMarkLeadsSynced = async (syncedIds) => {
-    if (!Array.isArray(syncedIds) || syncedIds.length === 0) return;
-    const idSet = new Set(syncedIds);
-    const updated = inquiries.map((inq) =>
-      idSet.has(inq.id) ? { ...inq, syncedToSheets: true } : inq
-    );
-    onUpdateInquiries(updated);
-
-    await Promise.all(
-      syncedIds.map((id) =>
-        updateInquiryInFirestore(id, { syncedToSheets: true }).catch((err) => {
-          console.warn('[SheetsSync] Failed to persist syncedToSheets flag for', id, err);
-        })
-      )
-    );
-  };
-
-  // Single-customer detail modal inspector trigger
   const openInquiryInspector = (inq) => {
     setSelectedInquiry(inq);
     setAdminNotesText(inq.adminNotes || '');
@@ -302,7 +312,10 @@ export default function CompanyAdminDashboard({
   const saveAdminNotesOfInquiry = () => {
     if (!selectedInquiry) return;
     handleUpdateInquiryField(selectedInquiry.id, { adminNotes: adminNotesText });
-    setFeedbackMsg({ type: 'success', text: `Saved notes for customer ${selectedInquiry.name} successfully.` });
+    setFeedbackMsg({
+      type: 'success',
+      text: `Saved cloud notes for ${selectedInquiry.name}.`
+    });
   };
 
   // Download individual customer detailed summary file
@@ -310,42 +323,43 @@ export default function CompanyAdminDashboard({
     const reportHeadline = `=== SALAFIYA GROUP OF COMPANIES - CUSTOMER DETAIL REPORT ===\n`;
     const reportData = [
       `Inquiry ID:          ${inq.id}`,
-      `Submited On (IST):   ${inq.date}`,
+      `Submitted On (IST):  ${inq.date}`,
       `Client Full Name:    ${inq.name}`,
       `Email Address:       ${inq.email || 'N/A'}`,
       `Phone Number:        ${inq.phone}`,
       `Business Division:   ${getBusinessLabel(inq.businessSection).text}`,
-      `Storage System:      Persisted safely (Local Storage Cache)`,
-      `Lead Triage Status:  ${(inq.status || 'new').toUpperCase()}`,
-      `\n--- BUSINESS ADVISORY REQUIREMENTS & MESSAGE ---`,
+      `Lead Status:         ${(inq.status || 'new').toUpperCase()}`,
+      `Auto-Saved to Sheet: ${inq.syncedToSheets ? 'YES' : 'NO'}`,
+      `\n--- CLIENT REQUIREMENTS & MESSAGE ---`,
       `${inq.message}`,
       `\n--- INTERNAL ADMINISTRATIVE NOTES ---`,
-      `${inq.adminNotes || 'No notes currently recorded by admin.'}\n`
+      `${inq.adminNotes || 'No notes recorded.'}\n`
     ].join('\n');
 
-    const combinedBlob = new Blob([reportHeadline + reportData], { type: 'text/plain;charset=utf-8' });
+    const combinedBlob = new Blob([reportHeadline + reportData], {
+      type: 'text/plain;charset=utf-8'
+    });
     const localUrl = URL.createObjectURL(combinedBlob);
-    
+
     const clickTrigger = document.createElement('a');
     clickTrigger.href = localUrl;
-    clickTrigger.download = `SGC_Lead_Report_${inq.name.replace(/\s+/g, '_')}.txt`;
+    clickTrigger.download = `SGC_Lead_Report_${(inq.name || 'Client').replace(/\s+/g, '_')}.txt`;
     document.body.appendChild(clickTrigger);
     clickTrigger.click();
     document.body.removeChild(clickTrigger);
     URL.revokeObjectURL(localUrl);
   };
 
-  // Download Company-wide Consolidated spreadsheet as CSV file (excel compatible)
+  // Download Company-wide Consolidated Excel-compatible CSV file
   const downloadConsolidatedSpreadsheet = () => {
     if (inquiries.length === 0) {
-      alert('No data points to compile into Excel spreadsheet.');
+      setFeedbackMsg({ type: 'error', text: 'There are no leads to export yet.' });
       return;
     }
 
-    // Wrap elements with commas in quotes
     const formatCSVField = (val) => {
-      if (!val) return '""';
-      const cleanVal = val.replace(/"/g, '""');
+      if (val === undefined || val === null) return '""';
+      const cleanVal = String(val).replace(/"/g, '""');
       return `"${cleanVal}"`;
     };
 
@@ -357,13 +371,13 @@ export default function CompanyAdminDashboard({
       'Phone Number',
       'Business Division',
       'Customer Message/Requirements',
-      'Saved to Storage?',
+      'Auto-Saved to Sheet',
       'Admin Status',
       'Administrative Notes'
     ].join(',');
 
-    const csvRows = inquiries.map(inq => {
-      return [
+    const csvRows = inquiries.map((inq) =>
+      [
         formatCSVField(inq.id),
         formatCSVField(inq.date),
         formatCSVField(inq.name),
@@ -371,26 +385,26 @@ export default function CompanyAdminDashboard({
         formatCSVField(inq.phone),
         formatCSVField(getBusinessLabel(inq.businessSection).text),
         formatCSVField(inq.message),
-        formatCSVField('YES (Local Storage)'),
+        formatCSVField(inq.syncedToSheets ? 'Yes' : 'No'),
         formatCSVField(inq.status || 'new'),
         formatCSVField(inq.adminNotes || '')
-      ].join(',');
-    });
+      ].join(',')
+    );
 
-    const csvContent = '\uFEFF' + [csvHeaders, ...csvRows].join('\n'); // UTF-8 BOM indicator for Microsoft Excel support
+    const csvContent = '\uFEFF' + [csvHeaders, ...csvRows].join('\n');
     const compiledBlob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
     const localUrl = URL.createObjectURL(compiledBlob);
 
     const clickTrigger = document.createElement('a');
     clickTrigger.href = localUrl;
-    clickTrigger.download = `SGC_Business_Leads_Consolidated_${new Date().toISOString().slice(0, 10)}.csv`;
+    clickTrigger.download = `SGC_Business_Leads_${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(clickTrigger);
     clickTrigger.click();
     document.body.removeChild(clickTrigger);
     URL.revokeObjectURL(localUrl);
   };
 
-  // Raw JSON Backup downloadeer
+  // Raw JSON Backup downloader
   const downloadJSONBackup = () => {
     const jsonStr = JSON.stringify(inquiries, null, 2);
     const compiledBlob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
@@ -398,132 +412,113 @@ export default function CompanyAdminDashboard({
 
     const clickTrigger = document.createElement('a');
     clickTrigger.href = localUrl;
-    clickTrigger.download = `SGC_System_Backup_Inquiries_${new Date().toISOString().slice(0, 10)}.json`;
+    clickTrigger.download = `SGC_Leads_Backup_${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(clickTrigger);
     clickTrigger.click();
     document.body.removeChild(clickTrigger);
     URL.revokeObjectURL(localUrl);
   };
 
-  // Filter application pipeline
-  const filteredInquiries = inquiries.filter(inq => {
-    // 1. Text Search matching
+  // Filter & sort pipeline
+  const filteredInquiries = inquiries.filter((inq) => {
     const searchLower = searchQuery.toLowerCase();
-    const matchesSearch = 
-      inq.name.toLowerCase().includes(searchLower) ||
-      inq.phone.toLowerCase().includes(searchLower) ||
+    const matchesSearch =
+      (inq.name || '').toLowerCase().includes(searchLower) ||
+      (inq.phone || '').toLowerCase().includes(searchLower) ||
       (inq.email && inq.email.toLowerCase().includes(searchLower)) ||
-      inq.message.toLowerCase().includes(searchLower) ||
-      inq.id.toLowerCase().includes(searchLower);
+      (inq.message || '').toLowerCase().includes(searchLower) ||
+      (inq.id || '').toLowerCase().includes(searchLower);
 
-    // 2. Division filter Matcher
     const matchesDivision = divisionFilter === 'all' || inq.businessSection === divisionFilter;
-
-    // 3. Custom Status status Matcher
-    const matchesStatus = statusFilter === 'all' || 
+    const matchesStatus =
+      statusFilter === 'all' ||
       (statusFilter === 'new' && (!inq.status || inq.status === 'new')) ||
       inq.status === statusFilter;
 
     return matchesSearch && matchesDivision && matchesStatus;
   });
 
-  // Sort application pipeline
   const sortedFilteredInquiries = [...filteredInquiries].sort((a, b) => {
     if (sortBy === 'newest') {
-      const idA = Number(a.id?.replace('inq-', '')) || 0;
-      const idB = Number(b.id?.replace('inq-', '')) || 0;
+      const idA = Number(String(a.id || '').replace('inq-', '')) || 0;
+      const idB = Number(String(b.id || '').replace('inq-', '')) || 0;
       return idB - idA;
     }
     if (sortBy === 'oldest') {
-      const idA = Number(a.id?.replace('inq-', '')) || 0;
-      const idB = Number(b.id?.replace('inq-', '')) || 0;
+      const idA = Number(String(a.id || '').replace('inq-', '')) || 0;
+      const idB = Number(String(b.id || '').replace('inq-', '')) || 0;
       return idA - idB;
     }
-    if (sortBy === 'name-asc') {
-      return (a.name || '').localeCompare(b.name || '');
-    }
-    if (sortBy === 'name-desc') {
-      return (b.name || '').localeCompare(a.name || '');
-    }
+    if (sortBy === 'name-asc') return (a.name || '').localeCompare(b.name || '');
+    if (sortBy === 'name-desc') return (b.name || '').localeCompare(a.name || '');
     return 0;
   });
 
-  // Calculate stats parameters (Sheet sync metrics scoped to SGC Gold Instant Quote form)
+  // Stats metrics
   const totalLeadsCount = inquiries.length;
+  const pendingFollowUpCount = inquiries.filter((inq) => !inq.status || inq.status === 'new').length;
   const instantGoldQuotes = inquiries.filter(isInstantGoldQuoteLead);
-  const pendingSyncCount = instantGoldQuotes.filter(inq => !inq.syncedToSheets).length;
-  const syncedCount = instantGoldQuotes.filter(inq => inq.syncedToSheets).length;
-  const goldCount = inquiries.filter(inq => inq.businessSection === 'gold').length;
-  const cateringCount = inquiries.filter(inq => inq.businessSection === 'catering').length;
-  const realEstateCount = inquiries.filter(inq => inq.businessSection === 'real_estate').length;
-  const generalCount = inquiries.filter(inq => inq.businessSection === 'general').length;
+  const autoSavedSheetCount = instantGoldQuotes.filter((inq) => inq.syncedToSheets).length;
+  const goldCount = inquiries.filter((inq) => inq.businessSection === 'gold').length;
+  const cateringCount = inquiries.filter((inq) => inq.businessSection === 'catering').length;
+  const realEstateCount = inquiries.filter((inq) => inq.businessSection === 'real_estate').length;
+  const generalCount = inquiries.filter((inq) => inq.businessSection === 'general').length;
 
-  // Safe helper to extract date from any inquiry format
   const getInquiryDateObj = (inq) => {
     if (!inq) return new Date();
     if (inq.createdAt) {
-      if (typeof inq.createdAt.toDate === 'function') {
-        return inq.createdAt.toDate();
-      }
-      if (inq.createdAt.seconds) {
-        return new Date(inq.createdAt.seconds * 1000);
-      }
+      if (typeof inq.createdAt.toDate === 'function') return inq.createdAt.toDate();
+      if (inq.createdAt.seconds) return new Date(inq.createdAt.seconds * 1000);
       return new Date(inq.createdAt);
     }
     if (inq.id && inq.id.startsWith('inq-')) {
-      const ts = parseInt(inq.id.split('-')[1]);
-      if (!isNaN(ts)) {
-        return new Date(ts);
-      }
+      const ts = parseInt(inq.id.split('-')[1], 10);
+      if (!isNaN(ts)) return new Date(ts);
     }
     if (inq.date) {
       const cleanDateStr = inq.date.split(',')[0];
       const parsed = Date.parse(cleanDateStr);
-      if (!isNaN(parsed)) {
-        return new Date(parsed);
-      }
+      if (!isNaN(parsed)) return new Date(parsed);
     }
     return new Date();
   };
 
-  // Compile last 7 days metrics for Recharts
   const get7DaysChartData = () => {
     const data = [];
     for (let i = 6; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);
       const label = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
-      const year = d.getFullYear();
-      const month = String(d.getMonth() + 1).padStart(2, '0');
-      const dateNum = String(d.getDate()).padStart(2, '0');
-      const dateKey = `${year}-${month}-${dateNum}`;
-      
+      const dateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+        d.getDate()
+      ).padStart(2, '0')}`;
+
       data.push({
         dateKey,
         label,
         'Total Leads': 0,
-        'Gold': 0,
-        'Catering': 0,
+        Gold: 0,
+        Catering: 0,
         'Real Estate': 0,
-        'General': 0
+        General: 0
       });
     }
 
     inquiries.forEach((inq) => {
       if (!inq) return;
       const inqDate = getInquiryDateObj(inq);
-      const year = inqDate.getFullYear();
-      const month = String(inqDate.getMonth() + 1).padStart(2, '0');
-      const dateNum = String(inqDate.getDate()).padStart(2, '0');
-      const inqKey = `${year}-${month}-${dateNum}`;
+      const inqKey = `${inqDate.getFullYear()}-${String(inqDate.getMonth() + 1).padStart(
+        2,
+        '0'
+      )}-${String(inqDate.getDate()).padStart(2, '0')}`;
 
       const dayItem = data.find((d) => d.dateKey === inqKey);
       if (dayItem) {
         dayItem['Total Leads'] += 1;
-        if (inq.businessSection === 'gold') dayItem['Gold'] += 1;
-        else if (inq.businessSection === 'catering') dayItem['Catering'] += 1;
+        if (inq.businessSection === 'gold') dayItem.Gold += 1;
+        else if (inq.businessSection === 'catering') dayItem.Catering += 1;
         else if (inq.businessSection === 'real_estate') dayItem['Real Estate'] += 1;
-        else dayItem['General'] += 1;
+        else dayItem.General += 1;
       }
     });
 
@@ -534,148 +529,149 @@ export default function CompanyAdminDashboard({
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-[#FAF7F2] dark:bg-[#060810] text-stone-900 dark:text-gray-100 flex flex-col min-h-screen transition-colors duration-300">
-      
-      {/* Upper Status/Notification Bar */}
-      <div className="bg-white dark:bg-[#0b0e19] border-b border-stone-200 dark:border-yellow-500/10 px-4 py-2 flex justify-between items-center text-xs font-mono select-none shadow-2xs dark:shadow-none">
-        <div className="flex items-center gap-2 text-amber-800 dark:text-yellow-500">
-          <span className="w-1.5 h-1.5 rounded-full bg-amber-600 dark:bg-yellow-500 animate-ping"></span>
-          <span>SGC SECURE ADMIN GATEWAY</span>
+      {/* Top Admin Header Bar */}
+      <div className="bg-white dark:bg-[#0b0e19] border-b border-stone-200 dark:border-white/10 px-4 sm:px-6 py-2.5 flex justify-between items-center text-xs select-none">
+        <div className="flex items-center gap-2 font-semibold text-amber-800 dark:text-yellow-500 whitespace-nowrap">
+          <ShieldCheck className="w-4 h-4 shrink-0" />
+          <span>SGC Admin Portal</span>
         </div>
+
         <div className="flex items-center gap-3">
-          <div className="text-stone-500 dark:text-gray-400 hidden sm:flex items-center gap-2">
-            <span>ADMIN CONSOLE:</span>
-            <strong className="text-stone-900 dark:text-white">{isAdminAuth ? 'MUBASHIRLONE (ACTIVE)' : 'ANONYMOUS'}</strong>
-            {googleAdminUser && (
-              <span className="ml-2 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-600/25 dark:border-emerald-500/20 text-[10px] flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-500"></span>
-                <span>CLOUD SYNCED ({googleAdminUser.email})</span>
+          {googleAdminUser && (
+            <div className="hidden sm:flex items-center gap-2 text-xs text-stone-600 dark:text-gray-300 font-mono">
+              <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
+                {googleAdminUser.email}
               </span>
-            )}
-          </div>
+            </div>
+          )}
           <ThemeToggle variant="gold" />
         </div>
       </div>
 
-      {/* Main Container workspace */}
+      {/* Main Container */}
       <div className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 flex flex-col justify-start">
-        
-        {/* LOGIN GATE */}
         <AnimatePresence mode="wait">
-          {!isAdminAuth ? (
+          {!authReady ? (
             <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="max-w-md w-full mx-auto my-auto bg-white dark:bg-[#0d111d] rounded-2xl border border-stone-200 dark:border-yellow-500/20 shadow-xl dark:shadow-[0_0_50px_rgba(234,179,8,0.08)] overflow-hidden"
+              key="auth-loading"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="max-w-md w-full mx-auto my-auto bg-white dark:bg-[#0d111d] rounded-2xl border border-stone-200 dark:border-white/10 p-10 text-center space-y-3"
             >
-              {/* Luxury header */}
-              <div className="p-8 bg-[#F3EDE2] dark:bg-[#101525] border-b border-stone-200 dark:border-yellow-500/10 text-center relative">
+              <div className="w-8 h-8 border-2 border-amber-600 dark:border-yellow-500 border-t-transparent rounded-full animate-spin mx-auto" />
+              <p className="text-sm text-stone-600 dark:text-gray-400">
+                Checking administrator session...
+              </p>
+            </motion.div>
+          ) : !isAdminAuth ? (
+            /* GOOGLE-ONLY ADMIN SIGN-IN GATE (Zero passwords, zero hints) */
+            <motion.div
+              key="google-login-gate"
+              initial={{ opacity: 0, scale: 0.97 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.97 }}
+              transition={{ duration: 0.18 }}
+              className="max-w-md w-full mx-auto my-auto bg-white dark:bg-[#0d111d] rounded-2xl border border-stone-200 dark:border-white/10 shadow-xl overflow-hidden"
+            >
+              <div className="p-8 bg-[#F3EDE2] dark:bg-[#101525] border-b border-stone-200 dark:border-white/10 text-center relative">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="absolute top-4 right-4 p-1.5 rounded-full bg-stone-200/70 dark:bg-white/5 text-stone-600 dark:text-gray-400 hover:text-stone-950 dark:hover:text-white hover:bg-stone-300/70 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                  aria-label="Close admin login"
+                  className="absolute top-4 right-4 p-2 rounded-full bg-stone-200/70 dark:bg-white/5 text-stone-600 dark:text-gray-400 hover:text-stone-950 dark:hover:text-white hover:bg-stone-300/70 dark:hover:bg-white/10 transition-colors cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
 
-                <div className="w-14 h-14 rounded-full border border-amber-600/30 dark:border-yellow-500/30 bg-amber-500/10 dark:bg-yellow-500/5 mx-auto flex items-center justify-center mb-4">
-                  <span className="text-xl">👑</span>
+                <div className="w-12 h-12 rounded-xl border border-amber-600/25 dark:border-yellow-500/25 bg-amber-500/10 dark:bg-yellow-500/10 mx-auto flex items-center justify-center mb-4 text-amber-800 dark:text-yellow-500">
+                  <ShieldCheck className="w-6 h-6" />
                 </div>
 
-                <h2 className="font-serif text-2xl font-black tracking-wide text-amber-800 dark:text-yellow-500">SALAFIYA GROUP</h2>
-                <p className="text-xs text-stone-600 dark:text-gray-400 uppercase tracking-[0.2em] mt-1 font-sans font-medium dark:font-light">Central Administrative Vault</p>
+                <h2 className="font-serif text-2xl font-black tracking-tight text-stone-900 dark:text-white">
+                  Salafiya Group Admin
+                </h2>
+                <p className="text-xs text-stone-600 dark:text-gray-400 mt-1.5 leading-relaxed">
+                  Authorized administrators sign in with Google to view live leads and manage Auto-Save settings.
+                </p>
               </div>
 
-              {/* Login Credentials Form form */}
-              <form onSubmit={handleAdminLogin} className="p-8 space-y-5 text-left">
+              <div className="p-8 space-y-5">
                 {loginError && (
-                  <div className="p-3 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/25 rounded-xl text-xs text-red-700 dark:text-red-400 flex items-start gap-2">
-                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                    <span>{loginError}</span>
+                  <div className="p-3.5 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/25 rounded-xl text-xs text-red-700 dark:text-red-400 space-y-2.5 text-left">
+                    <div className="flex items-start gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span className="leading-relaxed">{loginError}</span>
+                    </div>
+                    {(showNewTabHelper || isInIframe) && (
+                      <a
+                        href={typeof window !== 'undefined' ? window.location.href : '#'}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-white/10 border border-red-200 dark:border-red-500/30 text-red-800 dark:text-red-200 font-semibold hover:bg-red-100/50 transition-colors"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Open App in New Tab to Sign In</span>
+                      </a>
+                    )}
                   </div>
                 )}
 
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-stone-600 dark:text-gray-400 uppercase tracking-wider block">Administrator Username</label>
-                  <input
-                    type="text"
-                    required
-                    value={usernameInput}
-                    onChange={(e) => setUsernameInput(e.target.value)}
-                    placeholder="Enter Username"
-                    className="w-full bg-[#FAF7F2] dark:bg-black/40 border border-stone-300 dark:border-white/10 rounded-lg px-4 py-3 text-sm text-stone-900 dark:text-white placeholder:text-stone-400 dark:placeholder:text-gray-500 focus:outline-none focus:border-amber-600 dark:focus:border-yellow-500/50 transition-colors"
-                  />
-                  <span className="text-[9px] text-stone-500 dark:text-gray-500 italic block">Default: MUBASHIRLONE</span>
-                </div>
+                <button
+                  type="button"
+                  onClick={handleGoogleSignIn}
+                  disabled={isSigningIn}
+                  className="w-full min-h-[48px] py-3 px-4 bg-white hover:bg-stone-50 dark:bg-[#141a2b] dark:hover:bg-[#1b2338] text-stone-900 dark:text-white border border-stone-300 dark:border-white/15 font-semibold text-sm rounded-xl shadow-xs transition-all flex items-center justify-center gap-3 cursor-pointer disabled:opacity-60"
+                  id="admin-google-signin-btn"
+                >
+                  {isSigningIn ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-stone-600 dark:border-gray-300 border-t-transparent rounded-full animate-spin shrink-0" />
+                      <span>Signing in with Google...</span>
+                    </>
+                  ) : (
+                    <>
+                      <svg className="w-5 h-5 shrink-0" viewBox="0 0 48 48" aria-hidden="true">
+                        <path
+                          fill="#EA4335"
+                          d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+                        />
+                        <path
+                          fill="#4285F4"
+                          d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+                        />
+                        <path
+                          fill="#FBBC05"
+                          d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+                        />
+                        <path
+                          fill="#34A853"
+                          d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+                        />
+                      </svg>
+                      <span>Sign in with Google</span>
+                    </>
+                  )}
+                </button>
 
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-stone-600 dark:text-gray-400 uppercase tracking-wider block">Passcode Password</label>
-                  <div className="relative">
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      required
-                      value={passwordInput}
-                      onChange={(e) => setPasswordInput(e.target.value)}
-                      placeholder="Enter Passcode"
-                      className="w-full bg-[#FAF7F2] dark:bg-black/40 border border-stone-300 dark:border-white/10 rounded-lg pl-4 pr-10 py-3 text-sm text-stone-900 dark:text-white placeholder:text-stone-400 dark:placeholder:text-gray-500 focus:outline-none focus:border-amber-600 dark:focus:border-yellow-500/50 transition-colors"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-stone-500 dark:text-gray-500 hover:text-stone-900 dark:hover:text-white cursor-pointer"
-                    >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                  <span className="text-[9px] text-stone-500 dark:text-gray-500 italic block">Default: MUBASHIR@90</span>
-                </div>
+                <p className="text-[11px] text-center text-stone-500 dark:text-gray-400 leading-relaxed">
+                  Restricted to verified Salafiya Group administrator accounts. Your session stays signed in automatically.
+                </p>
+              </div>
 
-                <div className="pt-2 space-y-4">
-                  <button
-                    type="submit"
-                    className="w-full py-3 bg-gradient-to-r from-yellow-500 to-amber-500 hover:from-yellow-400 hover:to-amber-400 text-stone-950 font-extrabold text-xs tracking-widest uppercase rounded-lg shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer font-sans"
-                  >
-                    <LogIn className="w-4 h-4" />
-                    <span>Authenticate Console</span>
-                  </button>
-
-                  <div className="relative flex py-1 items-center">
-                    <div className="flex-grow border-t border-stone-200 dark:border-white/5"></div>
-                    <span className="flex-shrink mx-3 text-[9px] text-stone-500 dark:text-gray-500 uppercase font-bold tracking-wider">OR CLOUD SECURE SYNC</span>
-                    <div className="flex-grow border-t border-stone-200 dark:border-white/5"></div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleGoogleSignIn}
-                    className="w-full py-3 bg-[#FAF7F2] hover:bg-stone-100 dark:bg-[#111827] dark:hover:bg-[#1f2937] text-stone-900 dark:text-white border border-stone-300 dark:border-white/10 font-bold text-xs tracking-wider uppercase rounded-lg shadow-xs dark:shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer font-sans"
-                  >
-                    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
-                      <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                      <path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                      <path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fillRule="evenodd" />
-                      <path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
-                    </svg>
-                    <span>Sign In with Google Admin</span>
-                  </button>
-                </div>
-              </form>
-
-              <div className="p-4 bg-[#FAF7F2] dark:bg-black/20 text-center border-t border-stone-200 dark:border-white/[0.03]">
+              <div className="p-4 bg-[#FAF7F2] dark:bg-black/20 text-center border-t border-stone-200 dark:border-white/5">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="text-xs text-amber-800 dark:text-yellow-500/70 hover:text-amber-950 dark:hover:text-yellow-500 flex items-center gap-1 mx-auto transition-colors font-medium cursor-pointer"
+                  className="text-xs text-amber-800 dark:text-yellow-500/80 hover:text-amber-950 dark:hover:text-yellow-400 flex items-center gap-1.5 mx-auto transition-colors font-medium cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Return to Public Website</span>
                 </button>
               </div>
-
             </motion.div>
           ) : (
-            
-            // ADMIN WORKSPACE DASHBOARD VIEWS
+            /* AUTHENTICATED ADMIN WORKSPACE */
             <motion.div
               key="workspace"
               initial={{ opacity: 0 }}
@@ -683,625 +679,588 @@ export default function CompanyAdminDashboard({
               exit={{ opacity: 0 }}
               className="space-y-6"
             >
-              {/* Dashboard header controls */}
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-stone-200 dark:border-white/5 pb-6">
+              {/* Dashboard Header Controls */}
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-stone-200 dark:border-white/10 pb-6">
                 <div className="text-left space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="px-1.5 py-0.5 rounded bg-amber-500/15 dark:bg-yellow-500/10 border border-amber-600/25 dark:border-yellow-500/20 text-amber-800 dark:text-yellow-500 text-xs font-bold">ADMIN</span>
-                    <h1 className="font-serif text-3xl font-black text-stone-900 dark:text-white tracking-tight">SGC Group Dashboard</h1>
-                  </div>
-                  <p className="text-xs text-stone-600 dark:text-gray-400 font-sans">
-                    View customer inquiries, manage appointments, and synchronize data safely to Google Sheets & Gmail pipelines.
+                  <h1 className="font-serif text-3xl font-black text-stone-900 dark:text-white tracking-tight">
+                    SGC Group Dashboard
+                  </h1>
+                  <p className="text-xs text-stone-600 dark:text-gray-400">
+                    Live customer leads synced via Firebase Cloud Firestore with Excel/CSV exports and one-time Google Sheets Auto-Save.
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5">
-                  {/* CSV Export Excel excel sheet button */}
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                   <button
+                    type="button"
                     onClick={downloadConsolidatedSpreadsheet}
-                    className="py-2.5 px-4 bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
-                    title="Generate a fully styled CSV table spreadsheet"
+                    className="min-h-[40px] py-2 px-4 bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-stone-950 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    <span>Download Excel file</span>
+                    <span>Download Excel (CSV)</span>
                   </button>
 
                   <button
+                    type="button"
                     onClick={downloadJSONBackup}
-                    className="py-2.5 px-3 bg-white hover:bg-stone-100 dark:bg-white/5 dark:hover:bg-white/10 text-stone-800 dark:text-white rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 border border-stone-300 dark:border-white/10 cursor-pointer"
-                    title="Export backup in raw JSON structure"
+                    className="min-h-[40px] py-2 px-3.5 bg-white hover:bg-stone-100 dark:bg-white/5 dark:hover:bg-white/10 text-stone-800 dark:text-white rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 border border-stone-300 dark:border-white/10 cursor-pointer whitespace-nowrap"
                   >
                     <FileText className="w-3.5 h-3.5 text-stone-500 dark:text-gray-400" />
-                    <span>Download JSON</span>
+                    <span>JSON Backup</span>
                   </button>
 
-                  {/* Log Out */}
                   <button
+                    type="button"
                     onClick={handleAdminLogout}
-                    className="py-2.5 px-3 bg-red-50/70 dark:bg-transparent hover:bg-red-100 dark:hover:bg-red-500/10 text-red-700 dark:text-red-400 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 border border-red-200 dark:border-red-500/15 cursor-pointer"
+                    className="min-h-[40px] py-2 px-3.5 bg-red-50/80 dark:bg-transparent hover:bg-red-100 dark:hover:bg-red-500/10 text-red-700 dark:text-red-400 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 border border-red-200 dark:border-red-500/20 cursor-pointer whitespace-nowrap"
                   >
                     <LogOut className="w-3.5 h-3.5" />
-                    <span>Logout Admin</span>
+                    <span>Sign Out</span>
                   </button>
 
-                  {/* Return home link toggler */}
                   <button
+                    type="button"
                     onClick={onClose}
-                    className="py-2.5 px-3 bg-amber-500/10 hover:bg-amber-600 hover:text-white dark:bg-yellow-500/10 dark:hover:bg-yellow-500 text-amber-800 dark:text-yellow-500 dark:hover:text-slate-950 rounded-lg text-xs font-bold transition-all border border-amber-600/25 dark:border-yellow-500/20 flex items-center gap-1 cursor-pointer"
+                    className="min-h-[40px] py-2 px-3.5 bg-amber-500/10 hover:bg-amber-600 hover:text-white dark:bg-yellow-500/10 dark:hover:bg-yellow-500 text-amber-800 dark:text-yellow-500 dark:hover:text-stone-950 rounded-xl text-xs font-semibold transition-colors border border-amber-600/25 dark:border-yellow-500/25 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
-                    <span>Back to Portal</span>
+                    <span>Back to Site</span>
                   </button>
                 </div>
               </div>
 
-              {/* STATS BREAKDOWN GRID PANEL */}
+              {/* KPI Stats Grid (Single-Elevation, Tabular Numerals) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                
-                {/* Stats widget total */}
-                <div className="p-5 rounded-2xl bg-white dark:bg-[#0e111d] border border-stone-200 dark:border-white/5 shadow-xs dark:shadow-none flex items-center gap-4 text-left">
-                  <div className="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-700 dark:text-yellow-500 flex items-center justify-center text-lg border border-amber-600/20 dark:border-yellow-500/15">
-                    👑
+                <div className="p-5 rounded-2xl bg-white dark:bg-[#0e111d] border border-stone-200 dark:border-white/10 flex items-center gap-4 text-left">
+                  <div className="w-11 h-11 rounded-xl bg-amber-500/10 text-amber-800 dark:text-yellow-500 flex items-center justify-center border border-amber-600/20 dark:border-yellow-500/20 shrink-0">
+                    <ClipboardCheck className="w-5 h-5" />
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase font-bold tracking-wider text-stone-500 dark:text-gray-400 font-sans block">Total Leads Logged</span>
-                    <h3 className="font-sans text-2xl font-black text-stone-900 dark:text-white mt-0.5">{totalLeadsCount}</h3>
-                    <div className="text-[10px] text-stone-500 dark:text-gray-500 font-mono mt-0.5">SGC Corporate Wide</div>
+                    <span className="text-xs font-semibold text-stone-500 dark:text-gray-400 block">
+                      Total Leads Logged
+                    </span>
+                    <h3 className="font-mono tabular-nums text-2xl font-black text-stone-900 dark:text-white mt-0.5">
+                      {totalLeadsCount}
+                    </h3>
+                    <div className="text-[11px] text-stone-500 dark:text-gray-500 mt-0.5">
+                      Cloud Firestore · All Divisions
+                    </div>
                   </div>
                 </div>
 
-                {/* Stat Pending Sheets Sync */}
-                <div className="p-5 rounded-2xl bg-white dark:bg-[#0e111d] border border-stone-200 dark:border-white/5 shadow-xs dark:shadow-none flex items-center gap-4 text-left">
-                  <div className="w-12 h-12 rounded-xl bg-orange-500/10 text-orange-600 dark:text-orange-400 flex items-center justify-center text-lg border border-orange-500/20 dark:border-orange-500/15">
-                    <RotateCw className="w-5 h-5 animate-spin" style={{ animationDuration: '6s' }} />
+                <div className="p-5 rounded-2xl bg-white dark:bg-[#0e111d] border border-stone-200 dark:border-white/10 flex items-center gap-4 text-left">
+                  <div className="w-11 h-11 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400 flex items-center justify-center border border-amber-500/20 shrink-0">
+                    <Clock className="w-5 h-5" />
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase font-bold tracking-wider text-stone-500 dark:text-gray-400 font-sans block">Pending Sheet Sync</span>
-                    <h3 className="font-sans text-2xl font-black text-orange-600 dark:text-orange-400 mt-0.5">{pendingSyncCount}</h3>
-                    <div className="text-[10px] text-stone-500 dark:text-gray-500 font-mono mt-0.5">Instant Gold Quotes</div>
+                    <span className="text-xs font-semibold text-stone-500 dark:text-gray-400 block">
+                      Pending Follow-Up
+                    </span>
+                    <h3 className="font-mono tabular-nums text-2xl font-black text-amber-700 dark:text-amber-400 mt-0.5">
+                      {pendingFollowUpCount}
+                    </h3>
+                    <div className="text-[11px] text-stone-500 dark:text-gray-500 mt-0.5">
+                      New customer inquiries
+                    </div>
                   </div>
                 </div>
 
-                {/* Stat Synced */}
-                <div className="p-5 rounded-2xl bg-white dark:bg-[#0e111d] border border-stone-200 dark:border-white/5 shadow-xs dark:shadow-none flex items-center gap-4 text-left">
-                  <div className="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center text-lg border border-emerald-600/20 dark:border-emerald-500/15">
+                <div className="p-5 rounded-2xl bg-white dark:bg-[#0e111d] border border-stone-200 dark:border-white/10 flex items-center gap-4 text-left">
+                  <div className="w-11 h-11 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center border border-emerald-600/20 dark:border-emerald-500/20 shrink-0">
                     <CheckCheck className="w-5 h-5" />
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase font-bold tracking-wider text-stone-500 dark:text-gray-400 font-sans block">Synced to Google Sheet</span>
-                    <h3 className="font-sans text-2xl font-black text-emerald-700 dark:text-emerald-400 mt-0.5">{syncedCount}</h3>
-                    <div className="text-[10px] text-stone-500 dark:text-gray-500 font-mono mt-0.5">SGC Gold Leads Sheet</div>
-                  </div>
-                </div>
-
-                {/* Division Breakdown Metrics Bar */}
-                <div className="p-4 rounded-2xl bg-white dark:bg-[#0e111d] border border-stone-200 dark:border-white/5 shadow-xs dark:shadow-none text-left flex flex-col justify-between">
-                  <div className="flex justify-between items-center">
-                    <span className="text-[9px] uppercase font-bold tracking-wider text-stone-500 dark:text-gray-400 font-sans">Divisional Distribution</span>
-                    <div className="flex items-center gap-1 bg-amber-500/10 border border-amber-600/25 dark:border-yellow-500/20 rounded px-1.5 py-0.5" title="Connected to Google Firebase Realtime Database">
-                      <span className="w-1 h-1 rounded-full bg-amber-600 dark:bg-yellow-500 animate-pulse shrink-0"></span>
-                      <span className="text-[8px] font-mono font-bold text-amber-800 dark:text-yellow-500 uppercase tracking-widest">RTDDB LIVE</span>
-                    </div>
-                  </div>
-                  
-                  <div className="space-y-1.5 mt-2">
-                    <div className="flex justify-between items-center text-[10px] font-mono leading-none">
-                      <span className="text-amber-800 dark:text-yellow-500 font-bold">Gold Request:</span>
-                      <span className="text-stone-900 dark:text-white font-semibold">{goldCount} ({totalLeadsCount > 0 ? Math.round((goldCount / totalLeadsCount) * 100) : 0}%)</span>
-                    </div>
-                    <div className="flex justify-between items-center text-[10px] font-mono leading-none">
-                      <span className="text-emerald-700 dark:text-emerald-400 font-semibold">Catering Booking:</span>
-                      <span className="text-stone-900 dark:text-white font-semibold">{cateringCount} ({totalLeadsCount > 0 ? Math.round((cateringCount / totalLeadsCount) * 100) : 0}%)</span>
-                    </div>
-                    <div className="flex justify-between items-center text-[10px] font-mono leading-none">
-                      <span className="text-indigo-700 dark:text-indigo-400 font-semibold">Real Estate Deal:</span>
-                      <span className="text-stone-900 dark:text-white font-semibold">{realEstateCount} ({totalLeadsCount > 0 ? Math.round((realEstateCount / totalLeadsCount) * 100) : 0}%)</span>
-                    </div>
-                    <div className="flex justify-between items-center text-[10px] font-mono leading-none">
-                      <span className="text-stone-500 dark:text-gray-400">General Corp:</span>
-                      <span className="text-stone-900 dark:text-white font-semibold">{generalCount} ({totalLeadsCount > 0 ? Math.round((generalCount / totalLeadsCount) * 100) : 0}%)</span>
+                    <span className="text-xs font-semibold text-stone-500 dark:text-gray-400 block">
+                      Auto-Saved to Sheet
+                    </span>
+                    <h3 className="font-mono tabular-nums text-2xl font-black text-emerald-700 dark:text-emerald-400 mt-0.5">
+                      {autoSavedSheetCount}
+                    </h3>
+                    <div className="text-[11px] text-stone-500 dark:text-gray-500 mt-0.5">
+                      Of {instantGoldQuotes.length} Gold Quote leads
                     </div>
                   </div>
                 </div>
 
+                <div className="p-4 rounded-2xl bg-white dark:bg-[#0e111d] border border-stone-200 dark:border-white/10 text-left flex flex-col justify-between">
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="font-semibold text-stone-600 dark:text-gray-300">
+                      Divisions
+                    </span>
+                    <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-400 font-semibold">
+                      Cloud Live
+                    </span>
+                  </div>
+
+                  <div className="space-y-1 mt-2 text-[11px] font-mono tabular-nums">
+                    <div className="flex justify-between items-center">
+                      <span className="text-amber-800 dark:text-yellow-500 font-semibold">SGC Gold</span>
+                      <span className="text-stone-900 dark:text-white font-semibold">
+                        {goldCount} ({totalLeadsCount > 0 ? Math.round((goldCount / totalLeadsCount) * 100) : 0}%)
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-emerald-700 dark:text-emerald-400 font-semibold">Catering</span>
+                      <span className="text-stone-900 dark:text-white font-semibold">
+                        {cateringCount} ({totalLeadsCount > 0 ? Math.round((cateringCount / totalLeadsCount) * 100) : 0}%)
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-indigo-700 dark:text-indigo-400 font-semibold">Real Estate</span>
+                      <span className="text-stone-900 dark:text-white font-semibold">
+                        {realEstateCount} ({totalLeadsCount > 0 ? Math.round((realEstateCount / totalLeadsCount) * 100) : 0}%)
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-stone-500 dark:text-gray-400">General</span>
+                      <span className="text-stone-900 dark:text-white font-semibold">
+                        {generalCount} ({totalLeadsCount > 0 ? Math.round((generalCount / totalLeadsCount) * 100) : 0}%)
+                      </span>
+                    </div>
+                  </div>
+                </div>
               </div>
 
               {feedbackMsg && (
-                <div className="flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/25 text-xs text-emerald-800 dark:text-emerald-300">
+                <div
+                  className={`flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl border text-xs ${
+                    feedbackMsg.type === 'error'
+                      ? 'bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-500/25 text-red-700 dark:text-red-300'
+                      : 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/25 text-emerald-800 dark:text-emerald-300'
+                  }`}
+                >
                   <span>{feedbackMsg.text}</span>
                   <button
                     type="button"
                     onClick={() => setFeedbackMsg(null)}
-                    className="text-emerald-700 dark:text-emerald-400 hover:underline font-bold cursor-pointer"
+                    className="font-bold hover:underline cursor-pointer"
                   >
                     Dismiss
                   </button>
                 </div>
               )}
 
-              {/* SGC GOLD INSTANT QUOTE -> GOOGLE SHEETS DUAL SYNC HUB */}
-              <GoogleSheetsSyncHub
-                inquiries={inquiries}
-                onMarkLeadsSynced={handleMarkLeadsSynced}
-              />
+              {/* ONE-TIME SET-AND-FORGET GOOGLE SHEETS AUTO-SAVE BAR (Zero OAuth) */}
+              <GoogleSheetsSyncHub />
 
-              {/* RECHARTS LEAD INSIGHTS SUMMARY VISUALIZATION */}
-              <div className="bg-white dark:bg-[#0e111d] border border-stone-200 dark:border-white/5 rounded-2xl p-5 text-left space-y-4 shadow-sm dark:shadow-lg dark:shadow-black/30">
+              {/* 7-Day Lead Volume Chart */}
+              <div className="bg-white dark:bg-[#0e111d] border border-stone-200 dark:border-white/10 rounded-2xl p-5 text-left space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <h4 className="text-sm font-bold text-stone-900 dark:text-white font-sans flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-amber-600 dark:bg-yellow-500 shrink-0"></span>
-                      7-Day Lead Volume Analysis
+                    <h4 className="text-sm font-bold text-stone-900 dark:text-white">
+                      7-Day Lead Volume
                     </h4>
-                    <p className="text-xs text-stone-500 dark:text-gray-400">Total customer leads received daily across all business segments</p>
+                    <p className="text-xs text-stone-500 dark:text-gray-400">
+                      Customer inquiries received daily across all SGC divisions
+                    </p>
                   </div>
-                  <div className="flex flex-wrap gap-x-3 gap-y-1 text-[10px] font-mono bg-[#FAF7F2] dark:bg-black/30 px-3 py-1.5 rounded-xl border border-stone-200 dark:border-white/5">
-                    <span className="flex items-center gap-1.5 text-amber-800 dark:text-yellow-500">
-                      <span className="w-1.5 h-1.5 rounded-full bg-amber-600 dark:bg-yellow-500"></span> Gold ({goldCount})
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-mono tabular-nums text-stone-600 dark:text-gray-400">
+                    <span className="text-amber-800 dark:text-yellow-500 font-semibold">
+                      Gold: {goldCount}
                     </span>
-                    <span className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400"></span> Catering ({cateringCount})
+                    <span aria-hidden="true">·</span>
+                    <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
+                      Catering: {cateringCount}
                     </span>
-                    <span className="flex items-center gap-1.5 text-indigo-700 dark:text-indigo-400">
-                      <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 dark:bg-indigo-400"></span> Real Estate ({realEstateCount})
-                    </span>
-                    <span className="flex items-center gap-1.5 text-stone-600 dark:text-gray-400">
-                      <span className="w-1.5 h-1.5 rounded-full bg-stone-500 dark:bg-gray-400"></span> General ({generalCount})
+                    <span aria-hidden="true">·</span>
+                    <span className="text-indigo-700 dark:text-indigo-400 font-semibold">
+                      Real Estate: {realEstateCount}
                     </span>
                   </div>
                 </div>
 
-                <div className="h-64 w-full pt-2">
+                <div className="h-60 w-full pt-1">
                   <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart
-                      data={chartData}
-                      margin={{ top: 10, right: 10, left: -25, bottom: 0 }}
-                    >
+                    <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
                       <defs>
                         <linearGradient id="colorLeads" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor={isDark ? '#f59e0b' : '#b45309'} stopOpacity={isDark ? 0.25 : 0.22}/>
-                          <stop offset="95%" stopColor={isDark ? '#f59e0b' : '#b45309'} stopOpacity={0.01}/>
+                          <stop offset="5%" stopColor={isDark ? '#f59e0b' : '#b45309'} stopOpacity={0.22} />
+                          <stop offset="95%" stopColor={isDark ? '#f59e0b' : '#b45309'} stopOpacity={0.01} />
                         </linearGradient>
                       </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke={isDark ? '#1f2937' : '#d6d3d1'} opacity={isDark ? 0.3 : 0.5} vertical={false} />
-                      <XAxis 
-                        dataKey="label" 
-                        stroke={isDark ? '#6b7280' : '#78716c'} 
-                        fontSize={10} 
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        stroke={isDark ? '#1f2937' : '#d6d3d1'}
+                        opacity={isDark ? 0.35 : 0.5}
+                        vertical={false}
+                      />
+                      <XAxis
+                        dataKey="label"
+                        stroke={isDark ? '#6b7280' : '#78716c'}
+                        fontSize={11}
                         tickLine={false}
                         axisLine={false}
                         dy={8}
                       />
-                      <YAxis 
-                        stroke={isDark ? '#6b7280' : '#78716c'} 
-                        fontSize={10} 
+                      <YAxis
+                        stroke={isDark ? '#6b7280' : '#78716c'}
+                        fontSize={11}
                         tickLine={false}
                         axisLine={false}
                         allowDecimals={false}
                         dx={-8}
                       />
-                      <Tooltip 
-                        contentStyle={{ 
-                          backgroundColor: isDark ? '#111525' : '#ffffff', 
-                          borderColor: isDark ? 'rgba(255,255,255,0.08)' : '#e7e5e4', 
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: isDark ? '#111525' : '#ffffff',
+                          borderColor: isDark ? 'rgba(255,255,255,0.1)' : '#e7e5e4',
                           borderRadius: '12px',
                           color: isDark ? '#fff' : '#1c1917',
-                          fontSize: '11px',
-                          fontFamily: 'sans-serif',
-                          boxShadow: isDark ? 'none' : '0 8px 24px rgba(28,25,23,0.08)'
+                          fontSize: '12px'
                         }}
-                        itemStyle={{ color: isDark ? '#fff' : '#1c1917' }}
-                        labelClassName="text-amber-700 dark:text-yellow-500 font-bold mb-1 font-mono text-[10px]"
                       />
-                      <Area 
-                        type="monotone" 
-                        dataKey="Total Leads" 
-                        stroke={isDark ? '#f59e0b' : '#b45309'} 
+                      <Area
+                        type="monotone"
+                        dataKey="Total Leads"
+                        stroke={isDark ? '#f59e0b' : '#b45309'}
                         strokeWidth={2}
-                        fillOpacity={1} 
-                        fill="url(#colorLeads)" 
+                        fillOpacity={1}
+                        fill="url(#colorLeads)"
                       />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
               </div>
 
-              {/* SIMPLE, REASSURING ADMIN DATABASE HELP & CONNECTION BAR */}
-              <div className="bg-white dark:bg-[#0e111d] border border-emerald-600/20 dark:border-emerald-500/15 rounded-2xl p-5 text-left space-y-3.5 shadow-sm dark:shadow-lg dark:shadow-emerald-950/10">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center text-lg border border-emerald-600/20 dark:border-emerald-500/20 shrink-0">
-                    ⚡
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-stone-900 dark:text-white font-serif">Live Real-Time Database Connected</h4>
-                    <p className="text-xs text-emerald-700 dark:text-emerald-400">All customer leads are instantly synchronized across all devices</p>
-                  </div>
-                </div>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-stone-700 dark:text-gray-300 pt-1 leading-relaxed font-sans">
-                  <div className="p-3 bg-[#FAF7F2] dark:bg-white/[0.02] border border-stone-200 dark:border-white/5 rounded-xl space-y-1">
-                    <span className="font-bold text-stone-900 dark:text-white block">📱 Instant Mobile Capture</span>
-                    <p className="text-stone-600 dark:text-gray-400 font-normal dark:font-light">
-                      When a customer submits an inquiry or booking from their phone, it gets stored in your secure <strong className="text-amber-800 dark:text-yellow-500 font-semibold">Google Firestore</strong> cloud database immediately.
-                    </p>
-                  </div>
-                  <div className="p-3 bg-[#FAF7F2] dark:bg-white/[0.02] border border-stone-200 dark:border-white/5 rounded-xl space-y-1">
-                    <span className="font-bold text-stone-900 dark:text-white block">🔄 Live Auto-Updates (No Refresh)</span>
-                    <p className="text-stone-600 dark:text-gray-400 font-normal dark:font-light">
-                      You do <strong className="text-amber-800 dark:text-yellow-500 font-semibold">not need to refresh</strong> your screen. New leads will appear in your admin dashboard in real-time within less than a second of being submitted!
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* COLLAPSIBLE DEVELOPER DIAGNOSTICS */}
-              <details className="group bg-white dark:bg-[#0c0f1a] border border-stone-200 dark:border-white/5 rounded-2xl overflow-hidden transition-all duration-300 shadow-xs dark:shadow-none">
-                <summary className="list-none flex items-center justify-between p-4 cursor-pointer hover:bg-[#FAF7F2] dark:hover:bg-white/[0.02] transition-colors select-none">
-                  <div className="flex items-center gap-2 text-xs font-bold text-stone-600 dark:text-gray-400 uppercase tracking-wider font-sans">
-                    <Settings className="w-4 h-4 text-stone-500 dark:text-gray-500" />
-                    <span>Developer Settings & Diagnostics (Optional)</span>
-                  </div>
-                  <span className="text-stone-500 dark:text-gray-500 group-open:rotate-180 transition-transform duration-300 text-xs">
-                    ▼
-                  </span>
-                </summary>
-                
-                <div className="p-5 border-t border-stone-200 dark:border-white/[0.03] space-y-5 bg-[#FAF7F2] dark:bg-black/10">
-                  {/* Database Information */}
-                  <div className="bg-amber-50/70 dark:bg-gradient-to-r dark:from-yellow-500/5 dark:to-amber-500/5 border border-amber-600/25 dark:border-yellow-500/20 rounded-xl p-4 space-y-2 text-left">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-amber-600 dark:bg-yellow-500 animate-pulse shrink-0"></span>
-                      <span className="text-xs font-bold text-stone-900 dark:text-white uppercase tracking-wider font-sans">Database Status: Ready</span>
-                    </div>
-                    <p className="text-xs text-stone-700 dark:text-gray-300 leading-relaxed font-normal dark:font-light">
-                      This website is directly linked with <strong className="text-amber-800 dark:text-yellow-500">Firebase Firestore</strong>. Form data is safely backed up on secure Google servers.
-                    </p>
-                  </div>
-
-                  {/* System Health Check */}
-                  <div className="bg-white dark:bg-[#101424] border border-stone-200 dark:border-yellow-500/15 rounded-xl p-4 space-y-4 text-left">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-200 dark:border-white/5 pb-3">
-                      <div>
-                        <div className="flex items-center gap-2 text-xs font-bold text-stone-800 dark:text-gray-200 uppercase tracking-wider font-sans">
-                          <HardDrive className="w-4 h-4 text-amber-700 dark:text-yellow-500" />
-                          <span>System Connection Diagnostics</span>
-                        </div>
-                        <p className="text-[11px] text-stone-500 dark:text-gray-400 mt-0.5">
-                          Test the database link and check your web browser storage cache.
-                        </p>
-                      </div>
-                      <button
-                        onClick={runRtdbDiagnostics}
-                        disabled={isTestingRtdb}
-                        className="px-3 py-1 bg-amber-500/10 hover:bg-amber-600 hover:text-white dark:bg-yellow-500/10 dark:hover:bg-yellow-500 dark:hover:text-slate-950 font-bold text-amber-800 dark:text-yellow-500 text-[10px] uppercase font-sans border border-amber-600/25 dark:border-yellow-500/20 rounded-lg transition-all cursor-pointer shadow-xs flex items-center gap-1.5"
-                      >
-                        <RotateCw className={`w-3 h-3 ${isTestingRtdb ? 'animate-spin' : ''}`} />
-                        <span>Run Connection Test</span>
-                      </button>
-                    </div>
-
-                    {/* Local Storage Statuses */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                      {rtdbTests.map((t, idx) => (
-                        <div key={idx} className="p-3 bg-[#FAF7F2] dark:bg-black/40 rounded-lg border border-stone-200 dark:border-white/5 flex flex-col justify-between space-y-2 text-left">
-                          <div>
-                            <div className="flex items-center justify-between">
-                              <span className="text-[9px] font-bold text-stone-900 dark:text-white uppercase font-sans">{t.region === 'Local Storage Engine' ? 'Browser Cache' : t.region === 'Storage Integrity Check' ? 'File Integrity' : 'Database Link'}</span>
-                              <span className="text-[8px] bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-600/25 dark:border-emerald-500/25 px-2 py-0.5 rounded font-mono font-bold uppercase tracking-wider">
-                                OK
-                              </span>
-                            </div>
-                            <p className="text-[9px] font-mono text-stone-500 dark:text-gray-500 truncate mt-1">{t.url}</p>
-                            <p className="text-[10px] text-stone-600 dark:text-gray-300 font-sans mt-2 leading-relaxed">
-                              {t.region === 'Local Storage Engine' ? `Your browser is caching data smoothly. Leads found in cache: ${inquiries.length}` : t.details}
-                            </p>
-                          </div>
-                        </div>
-                      ))}
-
-                      {rtdbTests.length === 0 && (
-                        <div className="col-span-3 text-center py-4 text-xs text-stone-500 dark:text-gray-500 font-sans">
-                          {isTestingRtdb ? 'Testing database link...' : 'Click "Run Connection Test" above to start testing.'}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* FormBold Serverless Lead Integration Card */}
-                    <div className="bg-[#FAF7F2] dark:bg-[#101424] border border-blue-600/25 dark:border-blue-500/20 rounded-xl p-4 space-y-3 text-left">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-stone-200 dark:border-white/5 pb-3">
-                        <div>
-                          <div className="flex items-center gap-2 text-xs font-bold text-blue-700 dark:text-blue-400 uppercase tracking-wider font-sans">
-                            <Mail className="w-4 h-4 text-blue-700 dark:text-blue-400" />
-                            <span>FormBold Serverless Lead Relay</span>
-                          </div>
-                          <p className="text-[11px] text-stone-600 dark:text-gray-400 mt-0.5">
-                            All website lead forms (Instant Gold Lead Modal, Contact Banner, Catering, Real Estate) automatically relay submissions to FormBold.
-                          </p>
-                        </div>
-                        <a 
-                          href="https://formbold.com" 
-                          target="_blank" 
-                          rel="noreferrer"
-                          className="text-[10px] text-blue-700 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300 underline font-mono flex items-center gap-1"
-                        >
-                          Open FormBold Dashboard &rarr;
-                        </a>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-                        <div className="sm:col-span-8 flex items-center gap-2">
-                          <span className="text-[11px] text-stone-600 dark:text-gray-400 font-mono shrink-0">Form ID:</span>
-                          <input 
-                            type="text" 
-                            value={formBoldInput}
-                            onChange={(e) => setFormBoldInput(e.target.value)}
-                            placeholder="Enter FormBold ID (e.g. 9Qx1M)"
-                            className="w-full bg-white dark:bg-black/40 border border-stone-300 dark:border-white/10 rounded-lg px-3 py-1.5 text-xs text-stone-900 dark:text-white font-mono placeholder-stone-400 dark:placeholder-gray-600 focus:outline-none focus:border-blue-600 dark:focus:border-blue-500"
-                          />
-                        </div>
-                        <div className="sm:col-span-4 flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={handleSaveAndTestFormBold}
-                            disabled={isTestingFormBold}
-                            className="w-full px-3 py-1.5 bg-blue-600/10 hover:bg-blue-600/20 dark:bg-blue-600/20 dark:hover:bg-blue-600/30 text-blue-700 dark:text-blue-400 border border-blue-600/30 dark:border-blue-500/30 rounded-lg text-xs font-semibold uppercase tracking-wider transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                          >
-                            <RotateCw className={`w-3 h-3 ${isTestingFormBold ? 'animate-spin' : ''}`} />
-                            <span>{isTestingFormBold ? 'Testing...' : 'Save & Test'}</span>
-                          </button>
-                        </div>
-                      </div>
-
-                      {formBoldStatus.message && (
-                        <div className={`text-[11px] px-3 py-2 rounded-lg border leading-relaxed ${
-                          formBoldStatus.state === 'success' 
-                            ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/20' 
-                            : formBoldStatus.state === 'error'
-                            ? 'bg-rose-50 dark:bg-rose-500/10 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-500/20'
-                            : 'bg-amber-50 dark:bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-500/20'
-                        }`}>
-                          {formBoldStatus.message}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </details>
-
-              {/* SEARCH, FILTER & DATA CONTROL TABLE */}
-              <div className="bg-white dark:bg-[#0e111d] border border-stone-200 dark:border-white/5 rounded-2xl flex flex-col overflow-hidden shadow-sm dark:shadow-none">
-                
-                {/* Visual filter controller panel */}
-                <div className="p-5 border-b border-stone-200 dark:border-white/5 bg-[#F3EDE2] dark:bg-[#111525] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                  
-                  {/* Search query box */}
+              {/* Search, Filter & Lead Table */}
+              <div className="bg-white dark:bg-[#0e111d] border border-stone-200 dark:border-white/10 rounded-2xl flex flex-col overflow-hidden">
+                <div className="p-4 sm:p-5 border-b border-stone-200 dark:border-white/10 bg-[#F3EDE2]/70 dark:bg-[#111525] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                   <div className="relative flex-1 max-w-md">
-                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-stone-400 dark:text-gray-500" />
+                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400 dark:text-gray-500" />
                     <input
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Search inquiries by name, phone, message requirements..."
-                      className="w-full bg-white dark:bg-black/40 border border-stone-300 dark:border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-xs text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-gray-500 focus:outline-none focus:border-amber-600 dark:focus:border-yellow-500/50 transition-colors"
+                      placeholder="Search by customer name, phone, or inquiry..."
+                      className="w-full min-h-[40px] bg-white dark:bg-black/40 border border-stone-300 dark:border-white/10 rounded-xl pl-10 pr-14 py-2 text-xs text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-gray-500 focus:outline-none focus:border-amber-600 dark:focus:border-yellow-500/50"
                     />
                     {searchQuery && (
                       <button
+                        type="button"
                         onClick={() => setSearchQuery('')}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-500 dark:text-gray-400 hover:text-stone-900 dark:hover:text-white text-xs px-2 cursor-pointer"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-900 dark:hover:text-white text-xs cursor-pointer"
                       >
                         Clear
                       </button>
                     )}
                   </div>
 
-                  {/* Filter selector dropdowns row */}
-                  <div className="flex flex-wrap items-center gap-3">
-                    
-                    {/* Filter division */}
-                    <div className="flex items-center gap-1.5 text-xs">
-                      <span className="text-stone-600 dark:text-gray-400 font-medium">Division:</span>
-                      <select
-                        value={divisionFilter}
-                        onChange={(e) => setDivisionFilter(e.target.value)}
-                        className="bg-white dark:bg-black/50 border border-stone-300 dark:border-white/10 rounded-lg text-xs text-stone-900 dark:text-white px-3 py-1.5 focus:outline-none focus:border-amber-600 dark:focus:border-yellow-500/50 cursor-pointer"
-                      >
-                        <option value="all">All Divisions</option>
-                        <option value="gold">Gold Quote</option>
-                        <option value="catering">Catering</option>
-                        <option value="real_estate">Real Estate</option>
-                        <option value="general">General SGC</option>
-                      </select>
-                    </div>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <select
+                      value={divisionFilter}
+                      onChange={(e) => setDivisionFilter(e.target.value)}
+                      aria-label="Filter by division"
+                      className="min-h-[38px] bg-white dark:bg-black/50 border border-stone-300 dark:border-white/10 rounded-lg text-xs text-stone-900 dark:text-white px-3 py-1.5 outline-none cursor-pointer"
+                    >
+                      <option value="all">All Divisions</option>
+                      <option value="gold">SGC Gold</option>
+                      <option value="catering">Salafiya Catering</option>
+                      <option value="real_estate">Salafi Real Estate</option>
+                      <option value="general">General SGC</option>
+                    </select>
 
-                    {/* Filter triage/process status */}
-                    <div className="flex items-center gap-1.5 text-xs">
-                      <span className="text-stone-600 dark:text-gray-400 font-medium">Lead Status:</span>
-                      <select
-                        value={statusFilter}
-                        onChange={(e) => setStatusFilter(e.target.value)}
-                        className="bg-white dark:bg-black/50 border border-stone-300 dark:border-white/10 rounded-lg text-xs text-stone-900 dark:text-white px-3 py-1.5 focus:outline-none focus:border-amber-600 dark:focus:border-yellow-500/50 cursor-pointer"
-                      >
-                        <option value="all">All Triage (All)</option>
-                        <option value="new">New Appointments</option>
-                        <option value="contacted">In Touch / Connected</option>
-                        <option value="processed">Processed / Deal Closed</option>
-                        <option value="declined">Declined</option>
-                      </select>
-                    </div>
+                    <select
+                      value={statusFilter}
+                      onChange={(e) => setStatusFilter(e.target.value)}
+                      aria-label="Filter by status"
+                      className="min-h-[38px] bg-white dark:bg-black/50 border border-stone-300 dark:border-white/10 rounded-lg text-xs text-stone-900 dark:text-white px-3 py-1.5 outline-none cursor-pointer"
+                    >
+                      <option value="all">All Statuses</option>
+                      <option value="new">New Leads</option>
+                      <option value="contacted">In Touch</option>
+                      <option value="processed">Deal Closed</option>
+                      <option value="declined">Archived</option>
+                    </select>
 
-                    {/* Sort Order */}
-                    <div className="flex items-center gap-1.5 text-xs">
-                      <span className="text-stone-600 dark:text-gray-400 font-medium">Sort By:</span>
-                      <select
-                        value={sortBy}
-                        onChange={(e) => setSortBy(e.target.value)}
-                        className="bg-white dark:bg-black/50 border border-stone-300 dark:border-white/10 rounded-lg text-xs text-stone-900 dark:text-white px-3 py-1.5 focus:outline-none focus:border-amber-600 dark:focus:border-yellow-500/50 cursor-pointer animate-pulse"
-                        style={{ animationDuration: '3s' }}
-                      >
-                        <option value="newest">Submission Date (Newest to Oldest)</option>
-                        <option value="oldest">Submission Date (Oldest to Newest)</option>
-                        <option value="name-asc">Customer Name (A to Z)</option>
-                        <option value="name-desc">Customer Name (Z to A)</option>
-                      </select>
-                    </div>
+                    <select
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value)}
+                      aria-label="Sort leads"
+                      className="min-h-[38px] bg-white dark:bg-black/50 border border-stone-300 dark:border-white/10 rounded-lg text-xs text-stone-900 dark:text-white px-3 py-1.5 outline-none cursor-pointer"
+                    >
+                      <option value="newest">Newest First</option>
+                      <option value="oldest">Oldest First</option>
+                      <option value="name-asc">Name (A–Z)</option>
+                      <option value="name-desc">Name (Z–A)</option>
+                    </select>
 
-                    {/* Reset filtering states button */}
                     {(divisionFilter !== 'all' || statusFilter !== 'all' || searchQuery || sortBy !== 'newest') && (
                       <button
+                        type="button"
                         onClick={() => {
                           setSearchQuery('');
                           setDivisionFilter('all');
                           setStatusFilter('all');
                           setSortBy('newest');
                         }}
-                        className="p-1.5 text-xs bg-amber-500/15 hover:bg-amber-600 hover:text-white dark:bg-yellow-500/10 dark:hover:bg-yellow-500 dark:hover:text-[#060608] text-amber-800 dark:text-yellow-500 border border-amber-600/25 dark:border-yellow-500/15 rounded-lg transition-colors font-medium cursor-pointer"
+                        className="min-h-[38px] px-3 py-1.5 text-xs bg-amber-500/15 hover:bg-amber-600 hover:text-white dark:bg-yellow-500/10 dark:hover:bg-yellow-500 dark:hover:text-stone-950 text-amber-800 dark:text-yellow-500 border border-amber-600/25 rounded-lg transition-colors font-semibold cursor-pointer whitespace-nowrap"
                       >
-                        Reset Filters
+                        Reset
                       </button>
                     )}
-
                   </div>
-
                 </div>
 
-                {/* Spreadsheet client representation data table */}
+                {/* Leads Table with Loading Skeleton & Empty State */}
                 <div className="overflow-x-auto">
-                  {sortedFilteredInquiries.length > 0 ? (
-                    <table className="w-full text-left border-collapse table-auto">
+                  {isLoadingLeads && inquiries.length === 0 ? (
+                    <div className="p-6 space-y-3">
+                      {[1, 2, 3, 4].map((row) => (
+                        <div
+                          key={row}
+                          className="h-12 w-full rounded-xl bg-stone-100 dark:bg-white/5 animate-pulse"
+                        />
+                      ))}
+                    </div>
+                  ) : sortedFilteredInquiries.length > 0 ? (
+                    <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="bg-[#FAF7F2] dark:bg-[#111525] border-b border-stone-200 dark:border-white/5 text-[10px] font-sans font-bold text-stone-500 dark:text-gray-400 uppercase tracking-widest">
-                          <th className="px-5 py-4">Submission Date</th>
-                          <th className="px-5 py-4">Business Client</th>
-                          <th className="px-5 py-4">Division Section</th>
-                          <th className="px-5 py-4">Triage Status</th>
-                          <th className="px-5 py-4 text-right">Administrative</th>
+                        <tr className="bg-[#FAF7F2] dark:bg-[#111525] border-b border-stone-200 dark:border-white/10 text-[11px] font-semibold text-stone-500 dark:text-gray-400">
+                          <th className="px-5 py-3.5">Date</th>
+                          <th className="px-5 py-3.5">Client</th>
+                          <th className="px-5 py-3.5">Division</th>
+                          <th className="px-5 py-3.5">Status</th>
+                          <th className="px-5 py-3.5 text-right">Actions</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-stone-200/80 dark:divide-white/[0.03] text-xs">
+                      <tbody className="divide-y divide-stone-200/80 dark:divide-white/5 text-xs">
                         {sortedFilteredInquiries.map((inq) => {
                           const division = getBusinessLabel(inq.businessSection);
                           const statusInfo = getStatusLabelAndStyles(inq.status);
-                          
+                          const isConfirmingDelete = pendingDeleteId === inq.id;
+
                           return (
-                            <tr 
+                            <tr
                               key={inq.id}
-                              className="hover:bg-[#FAF7F2] dark:hover:bg-white/[0.02] transition-colors group cursor-pointer"
+                              className="hover:bg-[#FAF7F2] dark:hover:bg-white/[0.02] transition-colors cursor-pointer"
                               onClick={() => openInquiryInspector(inq)}
                             >
-                              
-                              {/* Date submission */}
-                              <td className="px-5 py-4 text-stone-600 dark:text-gray-400 font-mono whitespace-nowrap">
+                              <td className="px-5 py-3.5 text-stone-600 dark:text-gray-400 font-mono tabular-nums whitespace-nowrap">
                                 {inq.date}
                               </td>
 
-                              {/* Customer name / contact info */}
-                              <td className="px-5 py-4 text-left">
+                              <td className="px-5 py-3.5">
                                 <div className="space-y-0.5">
-                                  <h4 className="font-bold text-stone-900 dark:text-white group-hover:text-amber-700 dark:group-hover:text-yellow-500 transition-colors">{inq.name}</h4>
-                                  <div className="flex flex-col text-[10.5px] text-stone-500 dark:text-gray-500 font-mono">
-                                    <span className="flex items-center gap-1"><Phone className="w-3 h-3 scale-90" /> {inq.phone}</span>
-                                    {inq.email && <span className="flex items-center gap-1"><Mail className="w-3 h-3 scale-90" /> {inq.email}</span>}
+                                  <div className="font-bold text-stone-900 dark:text-white">
+                                    {inq.name}
+                                  </div>
+                                  <div className="flex flex-wrap items-center gap-x-2 text-[11px] text-stone-500 dark:text-gray-400 font-mono tabular-nums">
+                                    <span>{inq.phone}</span>
+                                    {inq.city && (
+                                      <>
+                                        <span aria-hidden="true">·</span>
+                                        <span className="font-sans">{inq.city}</span>
+                                      </>
+                                    )}
                                   </div>
                                 </div>
                               </td>
 
-                              {/* Division badge label */}
-                              <td className="px-5 py-4 whitespace-nowrap">
-                                <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 border rounded-full ${division.style}`}>
-                                  {division.text}
-                                </span>
+                              <td className="px-5 py-3.5 whitespace-nowrap">
+                                <span className={`text-xs ${division.style}`}>{division.text}</span>
                               </td>
 
-                              {/* Administrative process state + Google Sheet sync badge for Instant Gold Quotes */}
-                              <td className="px-5 py-4 whitespace-nowrap">
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                  <span className={`text-[9px] font-bold uppercase tracking-wide px-2.5 py-1 border rounded-lg whitespace-nowrap ${statusInfo.color}`}>
+                              <td className="px-5 py-3.5 whitespace-nowrap">
+                                <div className="flex items-center gap-2">
+                                  <span
+                                    className={`text-[11px] font-semibold px-2.5 py-1 border rounded-lg whitespace-nowrap ${statusInfo.color}`}
+                                  >
                                     {statusInfo.text}
                                   </span>
-                                  {isInstantGoldQuoteLead(inq) && (
-                                    <span
-                                      className={`text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded border whitespace-nowrap ${
-                                        inq.syncedToSheets
-                                          ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-600/25'
-                                          : 'bg-orange-500/10 text-orange-700 dark:text-orange-400 border-orange-500/25'
-                                      }`}
-                                    >
-                                      {inq.syncedToSheets ? 'Sheet Synced' : 'Pending Sheet'}
+                                  {isInstantGoldQuoteLead(inq) && inq.syncedToSheets && (
+                                    <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-400 font-medium">
+                                      Sheet saved
                                     </span>
                                   )}
                                 </div>
                               </td>
 
-                              {/* Actions container column */}
-                              <td className="px-5 py-4 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                                <div className="flex items-center justify-end gap-1.5">
-                                  
-                                  {/* Quick inspector action trigger */}
-                                  <button
-                                    onClick={() => openInquiryInspector(inq)}
-                                    className="p-1 px-2.5 rounded-lg bg-stone-100 dark:bg-white/5 hover:bg-amber-500 hover:text-stone-950 font-bold text-[10.5px] text-stone-700 dark:text-gray-300 transition-all flex items-center gap-1 cursor-pointer border border-stone-200 dark:border-transparent"
-                                    title="Inspect requirements details"
-                                  >
-                                    <span>Inspect</span>
-                                  </button>
-
-                                  {/* Delete action */}
-                                  <button
-                                    onClick={() => {
-                                      const confirmDelete = window.confirm(`Permanently remove client log ${inq.name}? This will attempt to erase from database.`);
-                                      if (confirmDelete) {
+                              <td
+                                className="px-5 py-3.5 text-right whitespace-nowrap"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                {isConfirmingDelete ? (
+                                  <div className="inline-flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
                                         onDeleteInquiry(inq.id);
-                                        setFeedbackMsg({ type: 'success', text: `Lead ${inq.name} deleted successfully.` });
-                                      }
-                                    }}
-                                    className="p-1.5 rounded-lg bg-red-50 dark:bg-red-500/10 hover:bg-red-600 text-red-600 dark:text-red-400 hover:text-white transition-all border border-red-200 dark:border-red-500/10 cursor-pointer"
-                                    title="Delete inquiry database item"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
-
-                                </div>
+                                        setPendingDeleteId(null);
+                                        setFeedbackMsg({
+                                          type: 'success',
+                                          text: `Deleted lead for ${inq.name}.`
+                                        });
+                                      }}
+                                      className="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-[11px] cursor-pointer"
+                                    >
+                                      Confirm Delete
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setPendingDeleteId(null)}
+                                      className="px-2 py-1 rounded-lg bg-stone-200 dark:bg-white/10 text-stone-700 dark:text-gray-300 font-semibold text-[11px] cursor-pointer"
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <div className="inline-flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => openInquiryInspector(inq)}
+                                      className="px-3 py-1.5 rounded-lg bg-stone-100 dark:bg-white/5 hover:bg-amber-500 hover:text-stone-950 font-semibold text-xs text-stone-700 dark:text-gray-300 transition-colors cursor-pointer border border-stone-200 dark:border-white/10"
+                                    >
+                                      Inspect
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setPendingDeleteId(inq.id)}
+                                      aria-label={`Delete lead for ${inq.name}`}
+                                      className="p-1.5 rounded-lg bg-red-50 dark:bg-red-500/10 hover:bg-red-600 text-red-600 dark:text-red-400 hover:text-white transition-colors border border-red-200 dark:border-red-500/15 cursor-pointer"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                )}
                               </td>
-
                             </tr>
                           );
                         })}
                       </tbody>
                     </table>
                   ) : (
-                    <div className="py-16 text-center space-y-4">
-                      <div className="w-16 h-16 rounded-full bg-stone-100 dark:bg-white/5 border border-stone-200 dark:border-white/10 mx-auto flex items-center justify-center text-xl">
-                        🔍
-                      </div>
-                      <div className="space-y-1">
-                        <h4 className="font-serif text-lg font-bold text-stone-900 dark:text-white">No Matched Inquiry Records</h4>
-                        <p className="text-xs text-stone-500 dark:text-gray-400 max-w-sm mx-auto leading-relaxed">
-                          Your current combination of search keywords and division filters do not correspond with any data elements in current memory storage.
-                        </p>
-                      </div>
+                    <div className="py-14 px-4 text-center space-y-2">
+                      <h4 className="font-serif text-lg font-bold text-stone-900 dark:text-white">
+                        {totalLeadsCount === 0 ? 'No Leads Recorded Yet' : 'No Matching Leads'}
+                      </h4>
+                      <p className="text-xs text-stone-500 dark:text-gray-400 max-w-sm mx-auto leading-relaxed">
+                        {totalLeadsCount === 0
+                          ? 'New submissions from your SGC Gold, Catering, and Real Estate forms will appear here automatically in real time.'
+                          : 'Try clearing your search query or switching the division and status filters.'}
+                      </p>
                     </div>
                   )}
                 </div>
 
-                {/* Table Footer info indicators */}
-                <div className="p-4 bg-[#F3EDE2] dark:bg-[#111525] border-t border-stone-200 dark:border-white/5 text-[10px] text-stone-600 dark:text-gray-500 flex flex-col sm:flex-row justify-between items-center gap-2">
-                  <span>Showing {sortedFilteredInquiries.length} of {totalLeadsCount} records across all subsidiaries</span>
-                  <span>Click on any table row to update customer appointment status and edit internal notes</span>
+                <div className="px-5 py-3 bg-[#F3EDE2]/60 dark:bg-[#111525] border-t border-stone-200 dark:border-white/10 text-xs text-stone-600 dark:text-gray-400 flex flex-col sm:flex-row justify-between items-center gap-2">
+                  <span className="font-mono tabular-nums">
+                    Showing {sortedFilteredInquiries.length} of {totalLeadsCount} leads
+                  </span>
+                  <span>Click any row to update follow-up status and save private notes</span>
                 </div>
-
               </div>
 
+              {/* Optional Diagnostics & FormBold Email Relay */}
+              <details className="group bg-white dark:bg-[#0c0f1a] border border-stone-200 dark:border-white/10 rounded-2xl overflow-hidden">
+                <summary className="list-none flex items-center justify-between p-4 cursor-pointer hover:bg-[#FAF7F2] dark:hover:bg-white/[0.02] transition-colors select-none">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-stone-700 dark:text-gray-300">
+                    <Settings className="w-4 h-4 text-stone-500 dark:text-gray-400" />
+                    <span>Cloud Diagnostics &amp; FormBold Email Relay (Optional)</span>
+                  </div>
+                  <span className="text-stone-500 dark:text-gray-500 group-open:rotate-180 transition-transform text-xs">
+                    ▼
+                  </span>
+                </summary>
+
+                <div className="p-5 border-t border-stone-200 dark:border-white/10 space-y-5 bg-[#FAF7F2]/60 dark:bg-black/15">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-stone-800 dark:text-gray-200">
+                      <HardDrive className="w-4 h-4 text-amber-700 dark:text-yellow-500" />
+                      <span>Cloud Connection Health</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={runDiagnostics}
+                      disabled={isTestingRtdb}
+                      className="px-3 py-1.5 bg-white dark:bg-white/5 hover:bg-stone-100 dark:hover:bg-white/10 font-semibold text-amber-800 dark:text-yellow-500 text-xs border border-stone-300 dark:border-white/10 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 self-start sm:self-auto"
+                    >
+                      <RotateCw className={`w-3.5 h-3.5 ${isTestingRtdb ? 'animate-spin' : ''}`} />
+                      <span>Run Check</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    {rtdbTests.map((t, idx) => (
+                      <div
+                        key={idx}
+                        className="p-3.5 bg-white dark:bg-[#101424] rounded-xl border border-stone-200 dark:border-white/10 space-y-1.5 text-left"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-stone-900 dark:text-white">
+                            {t.region}
+                          </span>
+                          <span className="text-[11px] font-mono font-semibold text-emerald-700 dark:text-emerald-400">
+                            {t.status === 'success' ? 'Active' : 'Ready'}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-stone-600 dark:text-gray-400 leading-relaxed">
+                          {t.details}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* FormBold Email Relay */}
+                  <div className="bg-white dark:bg-[#101424] border border-stone-200 dark:border-white/10 rounded-xl p-4 space-y-3 text-left">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-xs font-bold text-stone-900 dark:text-white">
+                        <Mail className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+                        <span>FormBold Email Relay</span>
+                      </div>
+                      <a
+                        href="https://formbold.com"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-xs text-blue-700 dark:text-blue-400 hover:underline font-medium"
+                      >
+                        Open FormBold &rarr;
+                      </a>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row gap-2.5">
+                      <input
+                        type="text"
+                        value={formBoldInput}
+                        onChange={(e) => setFormBoldInput(e.target.value)}
+                        placeholder="Enter FormBold Form ID (e.g. 9Qx1M)"
+                        className="flex-1 bg-[#FAF7F2] dark:bg-black/40 border border-stone-300 dark:border-white/10 rounded-lg px-3 py-2 text-xs text-stone-900 dark:text-white font-mono outline-none focus:border-blue-600"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleSaveAndTestFormBold}
+                        disabled={isTestingFormBold}
+                        className="px-4 py-2 bg-blue-600/10 hover:bg-blue-600/20 text-blue-700 dark:text-blue-400 border border-blue-600/30 rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                      >
+                        <RotateCw className={`w-3.5 h-3.5 ${isTestingFormBold ? 'animate-spin' : ''}`} />
+                        <span>{isTestingFormBold ? 'Testing...' : 'Save & Test'}</span>
+                      </button>
+                    </div>
+
+                    {formBoldStatus.message && (
+                      <div
+                        className={`text-xs px-3 py-2 rounded-lg border ${
+                          formBoldStatus.state === 'success'
+                            ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/20'
+                            : formBoldStatus.state === 'error'
+                            ? 'bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-300 border-red-200 dark:border-red-500/20'
+                            : 'bg-amber-50 dark:bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-500/20'
+                        }`}
+                      >
+                        {formBoldStatus.message}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </details>
             </motion.div>
           )}
         </AnimatePresence>
-
       </div>
 
-      {/* DETAILED LEAD INSPECTOR MODAL */}
+      {/* Detailed Lead Inspector Modal */}
       <AnimatePresence>
         {selectedInquiry && (
           <div className="fixed inset-0 z-50 overflow-hidden flex justify-center items-center p-4">
-            {/* Backdrop cover */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -1310,216 +1269,179 @@ export default function CompanyAdminDashboard({
               className="absolute inset-0 bg-stone-950/60 dark:bg-[#060608]/90 backdrop-blur-md cursor-pointer"
             />
 
-            {/* Central modal inspector */}
             <motion.div
-              initial={{ scale: 0.95, opacity: 0, y: 15 }}
+              initial={{ scale: 0.96, opacity: 0, y: 12 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.95, opacity: 0, y: 15 }}
-              className="relative w-full max-w-2xl bg-white dark:bg-[#0d101a] border border-stone-200 dark:border-yellow-500/15 shadow-2xl dark:shadow-[0_0_50px_rgba(0,0,0,0.85)] rounded-2xl z-10 flex flex-col overflow-hidden max-h-[90vh] text-left"
+              exit={{ scale: 0.96, opacity: 0, y: 12 }}
+              className="relative w-full max-w-2xl bg-white dark:bg-[#0d101a] border border-stone-200 dark:border-white/15 shadow-2xl rounded-2xl z-10 flex flex-col overflow-hidden max-h-[90vh] text-left"
             >
-              
-              {/* Modal header */}
-              <div className="p-6 border-b border-stone-200 dark:border-white/5 flex items-center justify-between bg-[#F3EDE2] dark:bg-[#111525]">
-                <div className="flex items-center gap-2 text-left">
-                  <ClipboardCheck className="w-5 h-5 text-amber-700 dark:text-yellow-500" />
+              <div className="p-5 border-b border-stone-200 dark:border-white/10 flex items-center justify-between bg-[#F3EDE2] dark:bg-[#111525]">
+                <div className="flex items-center gap-2.5">
+                  <ClipboardCheck className="w-5 h-5 text-amber-700 dark:text-yellow-500 shrink-0" />
                   <div>
-                    <h3 className="font-serif text-base font-extrabold text-stone-900 dark:text-white">Client Portfolio & Appointment Inspector</h3>
-                    <p className="text-[10px] text-stone-500 dark:text-gray-400 mt-0.5">Unique ID: {selectedInquiry.id} &bull; Received IST {selectedInquiry.date}</p>
+                    <h3 className="font-serif text-lg font-bold text-stone-900 dark:text-white">
+                      Lead Details
+                    </h3>
+                    <p className="text-[11px] font-mono tabular-nums text-stone-500 dark:text-gray-400">
+                      {selectedInquiry.id} · {selectedInquiry.date}
+                    </p>
                   </div>
                 </div>
 
                 <button
+                  type="button"
                   onClick={() => setSelectedInquiry(null)}
-                  className="p-1.5 rounded-full bg-stone-200/70 dark:bg-white/5 text-stone-600 dark:text-gray-400 hover:text-stone-950 dark:hover:text-white cursor-pointer"
+                  aria-label="Close lead details"
+                  className="p-2 rounded-full bg-stone-200/70 dark:bg-white/5 text-stone-600 dark:text-gray-400 hover:text-stone-950 dark:hover:text-white cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              {/* Modal scroll area */}
-              <div className="flex-1 p-6 space-y-6 overflow-y-auto">
-                
-                {/* 2-Column Client Profile Info */}
+              <div className="flex-1 p-5 sm:p-6 space-y-5 overflow-y-auto">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  
-                  <div className="bg-[#FAF7F2] dark:bg-black/25 p-4 rounded-xl border border-stone-200 dark:border-white/5 space-y-3">
-                    <span className="text-[9px] uppercase tracking-wider font-bold text-stone-500 dark:text-gray-400 font-mono block">CLIENT INFO DETAILS</span>
-                    
+                  <div className="bg-[#FAF7F2] dark:bg-black/25 p-4 rounded-xl border border-stone-200 dark:border-white/10 space-y-2.5">
+                    <span className="text-xs font-semibold text-stone-500 dark:text-gray-400 block">
+                      Client Information
+                    </span>
                     <div className="space-y-2">
                       <div>
-                        <span className="text-[10px] text-stone-500 dark:text-gray-500 block">Full Name:</span>
-                        <h4 className="text-sm font-bold text-stone-900 dark:text-white font-sans">{selectedInquiry.name}</h4>
+                        <span className="text-[11px] text-stone-500 dark:text-gray-500 block">Name</span>
+                        <div className="text-sm font-bold text-stone-900 dark:text-white">
+                          {selectedInquiry.name}
+                        </div>
                       </div>
-
                       <div>
-                        <span className="text-[10px] text-stone-500 dark:text-gray-500 block">Phone Connection:</span>
-                        <a href={`tel:${selectedInquiry.phone}`} className="text-xs font-bold text-amber-800 dark:text-yellow-500 hover:underline flex items-center gap-1 font-mono mt-0.5">
+                        <span className="text-[11px] text-stone-500 dark:text-gray-500 block">Phone</span>
+                        <a
+                          href={`tel:${selectedInquiry.phone}`}
+                          className="text-xs font-bold text-amber-800 dark:text-yellow-500 hover:underline flex items-center gap-1.5 font-mono tabular-nums mt-0.5"
+                        >
                           <Phone className="w-3.5 h-3.5" />
                           <span>{selectedInquiry.phone}</span>
                         </a>
                       </div>
-
-                      <div>
-                        <span className="text-[10px] text-stone-500 dark:text-gray-500 block">Contact Email:</span>
-                        {selectedInquiry.email ? (
-                          <a href={`mailto:${selectedInquiry.email}`} className="text-xs text-amber-800 dark:text-yellow-400 hover:underline flex items-center gap-1 font-mono mt-0.5">
-                            <Mail className="w-3.5 h-3.5" />
-                            <span>{selectedInquiry.email}</span>
-                          </a>
-                        ) : (
-                          <span className="text-xs text-stone-500 dark:text-gray-500 italic block mt-0.5">No email address left</span>
-                        )}
-                      </div>
+                      {selectedInquiry.email && (
+                        <div>
+                          <span className="text-[11px] text-stone-500 dark:text-gray-500 block">Email / Source</span>
+                          <span className="text-xs text-stone-700 dark:text-gray-300 font-mono">
+                            {selectedInquiry.email}
+                          </span>
+                        </div>
+                      )}
                     </div>
                   </div>
 
-                  <div className="bg-[#FAF7F2] dark:bg-black/25 p-4 rounded-xl border border-stone-200 dark:border-white/5 space-y-3 flex flex-col justify-between">
+                  <div className="bg-[#FAF7F2] dark:bg-black/25 p-4 rounded-xl border border-stone-200 dark:border-white/10 space-y-3 flex flex-col justify-between">
                     <div>
-                      <span className="text-[9px] uppercase tracking-wider font-bold text-stone-500 dark:text-gray-400 font-mono block">DIVISION ROUTING</span>
-                      
-                      <div className="mt-2.5">
-                        <span className="text-[10px] text-stone-500 dark:text-gray-500 block">Assigned Segment:</span>
-                        <span className={`inline-block mt-1 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 border rounded ${getBusinessLabel(selectedInquiry.businessSection).style}`}>
+                      <span className="text-xs font-semibold text-stone-500 dark:text-gray-400 block">
+                        Division &amp; Storage
+                      </span>
+                      <div className="mt-2">
+                        <span className={`text-sm ${getBusinessLabel(selectedInquiry.businessSection).style}`}>
                           {getBusinessLabel(selectedInquiry.businessSection).text}
                         </span>
                       </div>
                     </div>
-
-                    <div className="pt-2 border-t border-stone-200 dark:border-white/5">
-                      <span className="text-[10px] text-stone-500 dark:text-gray-500 block">Database Storage Status:</span>
-                      <span className="text-[10.5px] font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1 mt-1 font-mono">
+                    <div className="pt-2 border-t border-stone-200 dark:border-white/10 space-y-1">
+                      <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
                         <CheckCheck className="w-4 h-4 shrink-0" />
-                        <span>CLOUD SECURE ACTIVE</span>
+                        <span>Synced in Cloud Firestore</span>
                       </span>
+                      {isInstantGoldQuoteLead(selectedInquiry) && (
+                        <span className="text-[11px] text-stone-500 dark:text-gray-400 block">
+                          Google Sheet Auto-Save: {selectedInquiry.syncedToSheets ? 'Recorded' : 'Not configured when submitted'}
+                        </span>
+                      )}
                     </div>
                   </div>
-
                 </div>
 
-                {/* Message Requirements Box */}
-                <div className="space-y-2">
-                  <span className="text-[9px] uppercase tracking-wider font-bold text-stone-500 dark:text-gray-400 font-mono block">CLIENT REQUIREMENTS MESSAGE</span>
-                  <div className="bg-[#FAF7F2] dark:bg-[#0b0e1a] rounded-xl p-4 text-xs text-stone-800 dark:text-gray-300 border-l-4 border-amber-600/60 dark:border-yellow-500/40 leading-relaxed font-sans font-medium whitespace-pre-wrap">
+                <div className="space-y-1.5">
+                  <span className="text-xs font-semibold text-stone-600 dark:text-gray-400 block">
+                    Customer Requirements
+                  </span>
+                  <div className="bg-[#FAF7F2] dark:bg-[#0b0e1a] rounded-xl p-4 text-xs text-stone-800 dark:text-gray-200 border border-stone-200 dark:border-white/10 leading-relaxed whitespace-pre-wrap">
                     {selectedInquiry.message}
                   </div>
                 </div>
 
-                {/* Status Triage Interactive Block */}
-                <div className="space-y-2">
-                  <span className="text-[9px] uppercase tracking-wider font-bold text-stone-500 dark:text-gray-400 font-mono block">TRIAGE APPOINTMENT WORKING STATE</span>
+                <div className="space-y-1.5">
+                  <span className="text-xs font-semibold text-stone-600 dark:text-gray-400 block">
+                    Follow-Up Status
+                  </span>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    
-                    {/* Status New */}
-                    <button
-                      onClick={() => handleUpdateInquiryField(selectedInquiry.id, { status: 'new' })}
-                      className={`p-2.5 rounded-xl border text-[11px] font-bold uppercase tracking-wider transition-all text-center flex flex-col items-center justify-center gap-1.5 cursor-pointer ${
-                        (!selectedInquiry.status || selectedInquiry.status === 'new')
-                          ? 'bg-amber-500 dark:bg-yellow-500 border-amber-500 dark:border-yellow-500 text-stone-950 font-black shadow-md'
-                          : 'bg-[#FAF7F2] dark:bg-black/50 border-stone-200 dark:border-white/5 text-amber-800 dark:text-yellow-500 hover:bg-stone-100 dark:hover:bg-white/5'
-                      }`}
-                    >
-                      <RotateCw className="w-3.5 h-3.5" />
-                      <span>New Appt</span>
-                    </button>
-
-                    {/* Status In touch */}
-                    <button
-                      onClick={() => handleUpdateInquiryField(selectedInquiry.id, { status: 'contacted' })}
-                      className={`p-2.5 rounded-xl border text-[11px] font-bold uppercase tracking-wider transition-all text-center flex flex-col items-center justify-center gap-1.5 cursor-pointer ${
-                        selectedInquiry.status === 'contacted'
-                          ? 'bg-blue-600 dark:bg-blue-500 border-blue-600 dark:border-blue-500 text-white font-black shadow-md'
-                          : 'bg-[#FAF7F2] dark:bg-black/50 border-stone-200 dark:border-white/5 text-blue-700 dark:text-blue-400 hover:bg-stone-100 dark:hover:bg-white/5'
-                      }`}
-                    >
-                      <Phone className="w-3.5 h-3.5" />
-                      <span>In Touch</span>
-                    </button>
-
-                    {/* Status processed */}
-                    <button
-                      onClick={() => handleUpdateInquiryField(selectedInquiry.id, { status: 'processed' })}
-                      className={`p-2.5 rounded-xl border text-[11px] font-bold uppercase tracking-wider transition-all text-center flex flex-col items-center justify-center gap-1.5 cursor-pointer ${
-                        selectedInquiry.status === 'processed'
-                          ? 'bg-emerald-700 dark:bg-emerald-500 border-emerald-700 dark:border-emerald-500 text-white dark:text-slate-950 font-black shadow-md'
-                          : 'bg-[#FAF7F2] dark:bg-black/50 border-stone-200 dark:border-white/5 text-emerald-700 dark:text-emerald-400 hover:bg-stone-100 dark:hover:bg-white/5'
-                      }`}
-                    >
-                      <CheckCheck className="w-3.5 h-3.5" />
-                      <span>Deal Done</span>
-                    </button>
-
-                    {/* Status Declined */}
-                    <button
-                      onClick={() => handleUpdateInquiryField(selectedInquiry.id, { status: 'declined' })}
-                      className={`p-2.5 rounded-xl border text-[11px] font-bold tracking-wider transition-all text-center flex flex-col items-center justify-center gap-1.5 cursor-pointer ${
-                        selectedInquiry.status === 'declined'
-                          ? 'bg-stone-800 dark:bg-white/10 border-stone-800 dark:border-white/20 text-white font-black'
-                          : 'bg-[#FAF7F2] dark:bg-black/50 border-stone-200 dark:border-white/5 text-stone-600 dark:text-gray-400 hover:bg-stone-100 dark:hover:bg-white/5'
-                      }`}
-                    >
-                      <X className="w-3.5 h-3.5" />
-                      <span>Declined</span>
-                    </button>
-
+                    {[
+                      { id: 'new', label: 'New Lead' },
+                      { id: 'contacted', label: 'In Touch' },
+                      { id: 'processed', label: 'Deal Closed' },
+                      { id: 'declined', label: 'Archived' }
+                    ].map((st) => {
+                      const active = (selectedInquiry.status || 'new') === st.id;
+                      return (
+                        <button
+                          key={st.id}
+                          type="button"
+                          onClick={() => handleUpdateInquiryField(selectedInquiry.id, { status: st.id })}
+                          className={`min-h-[40px] px-3 py-2 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-amber-500 dark:bg-yellow-500 border-amber-500 text-stone-950'
+                              : 'bg-[#FAF7F2] dark:bg-white/5 border-stone-200 dark:border-white/10 text-stone-700 dark:text-gray-300 hover:border-amber-500/50'
+                          }`}
+                        >
+                          {st.label}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
-                {/* Editable Admin notes section */}
-                <div className="space-y-2">
-                  <div className="flex justify-between items-center text-[10px] font-mono leading-none">
-                    <span className="uppercase font-bold tracking-wider text-stone-600 dark:text-gray-400">INTERNAL ADMINISTRATIVE ANNOTATIONS</span>
-                    <span className="text-stone-500 dark:text-gray-500">Private admin-only notes</span>
-                  </div>
-                  <div className="space-y-2">
-                    <textarea
-                      value={adminNotesText}
-                      onChange={(e) => setAdminNotesText(e.target.value)}
-                      placeholder="Type details of conversations, quotes, follow-up dates, or pricing calculations here..."
-                      rows={4}
-                      className="w-full bg-[#FAF7F2] dark:bg-black/40 border border-stone-300 dark:border-white/10 rounded-xl p-3.5 text-xs text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-gray-600 focus:outline-none focus:border-amber-600 dark:focus:border-yellow-500/50 leading-relaxed font-sans"
-                    />
-                    <div className="flex justify-end">
-                      <button
-                        onClick={saveAdminNotesOfInquiry}
-                        className="py-1.5 px-3 bg-stone-200 hover:bg-amber-500 text-stone-900 dark:bg-white/10 dark:hover:bg-yellow-500 dark:hover:text-slate-950 dark:text-white rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer"
-                      >
-                        <Save className="w-3.5 h-3.5" />
-                        <span>Save Notes on Lead</span>
-                      </button>
-                    </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-stone-600 dark:text-gray-400 block">
+                    Private Admin Notes
+                  </label>
+                  <textarea
+                    value={adminNotesText}
+                    onChange={(e) => setAdminNotesText(e.target.value)}
+                    placeholder="Record call outcomes, quotes given, or follow-up dates..."
+                    rows={3}
+                    className="w-full bg-[#FAF7F2] dark:bg-black/40 border border-stone-300 dark:border-white/10 rounded-xl p-3.5 text-xs text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-gray-600 focus:outline-none focus:border-amber-600 dark:focus:border-yellow-500/50 leading-relaxed"
+                  />
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={saveAdminNotesOfInquiry}
+                      className="min-h-[38px] py-1.5 px-3.5 bg-stone-900 hover:bg-stone-800 dark:bg-yellow-500 dark:hover:bg-yellow-400 text-white dark:text-stone-950 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      <span>Save Notes</span>
+                    </button>
                   </div>
                 </div>
-
               </div>
 
-              {/* Modal footer with action handlers */}
-              <div className="p-4 bg-[#F3EDE2] dark:bg-[#111525] border-t border-stone-200 dark:border-white/5 flex flex-wrap gap-2.5 justify-between items-center">
-                
-                {/* Print individual PDF/TXT customer file */}
+              <div className="p-4 bg-[#F3EDE2] dark:bg-[#111525] border-t border-stone-200 dark:border-white/10 flex flex-wrap gap-2.5 justify-between items-center">
                 <button
                   type="button"
                   onClick={() => downloadSingleCustomerReport(selectedInquiry)}
-                  className="py-2 px-3 bg-white dark:bg-[#0d101a] hover:bg-stone-100 dark:hover:bg-white/5 text-stone-700 dark:text-gray-300 font-bold text-[11px] hover:text-stone-950 dark:hover:text-white rounded-lg transition-colors flex items-center gap-1.5 border border-stone-300 dark:border-white/5 cursor-pointer"
+                  className="min-h-[38px] py-2 px-3.5 bg-white dark:bg-[#0d101a] hover:bg-stone-100 dark:hover:bg-white/5 text-stone-700 dark:text-gray-200 font-semibold text-xs rounded-lg transition-colors flex items-center gap-1.5 border border-stone-300 dark:border-white/10 cursor-pointer"
                 >
                   <FileText className="w-3.5 h-3.5 text-amber-700 dark:text-yellow-500" />
-                  <span>Download Lead Report (.txt)</span>
+                  <span>Download Report (.txt)</span>
                 </button>
 
-                {/* Close trigger handles */}
                 <button
+                  type="button"
                   onClick={() => setSelectedInquiry(null)}
-                  className="py-2 px-4 bg-gradient-to-r from-yellow-500 to-amber-500 hover:from-yellow-400 hover:to-amber-400 text-stone-950 font-bold text-[11px] uppercase tracking-wider rounded-lg shadow-sm cursor-pointer"
+                  className="min-h-[38px] py-2 px-4 bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-stone-950 font-bold text-xs rounded-lg cursor-pointer"
                 >
-                  Close Inspector
+                  Close
                 </button>
-
               </div>
-
             </motion.div>
           </div>
         )}
       </AnimatePresence>
-
     </div>
   );
 }

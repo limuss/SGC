@@ -1,0 +1,170 @@
+{
+  "entities": {
+    "Inquiry": {
+      "title": "Customer Inquiry",
+      "description": "A customer lead or consultation inquiry submitted across SGC Gold, Salafiya Catering, Salafi Real Estate, or the Corporate Portal.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique inquiry document identifier",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Customer full name",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "description": "Customer mobile or WhatsApp number",
+          "minLength": 5,
+          "maxLength": 40
+        },
+        "email": {
+          "type": "string",
+          "description": "Customer email or source descriptor",
+          "maxLength": 160
+        },
+        "businessSection": {
+          "type": "string",
+          "description": "Target SGC business division",
+          "enum": ["gold", "catering", "real_estate", "general"]
+        },
+        "service": {
+          "type": "string",
+          "description": "Requested service title",
+          "maxLength": 160
+        },
+        "source": {
+          "type": "string",
+          "description": "Form source label",
+          "maxLength": 100
+        },
+        "goldWeight": {
+          "type": "string",
+          "description": "Estimated gold weight for SGC Gold leads",
+          "maxLength": 40
+        },
+        "lender": {
+          "type": "string",
+          "description": "Pledged bank or NBFC lender name",
+          "maxLength": 100
+        },
+        "loanAmount": {
+          "type": "string",
+          "description": "Approximate loan due amount",
+          "maxLength": 40
+        },
+        "city": {
+          "type": "string",
+          "description": "Preferred branch city",
+          "maxLength": 80
+        },
+        "location": {
+          "type": "string",
+          "description": "Customer location or branch",
+          "maxLength": 120
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional customer note",
+          "maxLength": 1000
+        },
+        "message": {
+          "type": "string",
+          "description": "Formatted inquiry message summary",
+          "minLength": 1,
+          "maxLength": 3000
+        },
+        "date": {
+          "type": "string",
+          "description": "Human-readable IST submission timestamp",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "description": "Admin follow-up status",
+          "enum": ["new", "contacted", "processed", "declined"]
+        },
+        "adminNotes": {
+          "type": "string",
+          "description": "Internal notes recorded by an SGC admin",
+          "maxLength": 2000
+        },
+        "syncedToSheets": {
+          "type": "boolean",
+          "description": "Whether the lead was auto-dispatched to the Google Sheets webhook"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the inquiry was created"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the inquiry was last updated"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "phone",
+        "businessSection",
+        "message",
+        "date",
+        "status",
+        "syncedToSheets",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SheetsWebhookSetting": {
+      "title": "Google Sheets Auto-Save Setting",
+      "description": "One-time configured Google Apps Script Web App URL stored in Firestore so all visitor gold quote leads auto-save without OAuth.",
+      "type": "object",
+      "properties": {
+        "webhookUrl": {
+          "type": "string",
+          "description": "Google Apps Script Web App URL or empty string when cleared",
+          "maxLength": 500
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether background auto-save to Google Sheets is active"
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "Verified admin email that last updated this setting",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update"
+        }
+      },
+      "required": ["webhookUrl", "enabled", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/inquiries/{inquiryId}": {
+      "schema": {
+        "$ref": "#/entities/Inquiry"
+      },
+      "description": "Customer leads submitted across SGC divisions. Public create with strict schema validation; verified SGC admins only for read, update, and delete."
+    },
+    "/settings/{settingId}": {
+      "schema": {
+        "$ref": "#/entities/SheetsWebhookSetting"
+      },
+      "description": "Global application settings (specifically settings/sheetsWebhook) storing the one-time Google Sheets Apps Script auto-save URL."
+    }
+  }
+}

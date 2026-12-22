@@ -8,7 +8,6 @@ import {
 import sgcLogo from '../assets/images/sgc_logo_uploaded.png';
 import { submitToFormBold } from '../lib/formbold';
 import { pushGoldLeadToSheetsWebhook } from '../lib/googleSheets';
-import { updateInquiryInFirestore } from '../lib/firestorePlaceholder';
 import { useLiveGoldRates } from '../services/goldRateService';
 
 export default function GoldLeadModal({ isOpen, onClose, onSubmitInquiry }) {
@@ -51,7 +50,7 @@ export default function GoldLeadModal({ isOpen, onClose, onSubmitInquiry }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMessage('');
 
@@ -120,20 +119,25 @@ export default function GoldLeadModal({ isOpen, onClose, onSubmitInquiry }) {
       syncedToSheets: false
     };
 
-    submitToFormBold(leadPayload).catch((e) => {
-      console.warn('[GoldLeadModal] FormBold direct transmission note:', e);
+    submitToFormBold(leadPayload).catch((err) => {
+      console.warn('[GoldLeadModal] FormBold direct transmission note:', err);
     });
 
-    // Auto-push SGC Gold Instant Quote submission to Google Sheets via Apps Script webhook (when configured)
-    pushGoldLeadToSheetsWebhook(leadPayload)
-      .then((res) => {
-        if (res && res.success) {
-          updateInquiryInFirestore(inquiryId, { syncedToSheets: true }).catch(() => {});
-        }
-      })
-      .catch((err) => {
-        console.warn('[GoldLeadModal] Google Sheets webhook dispatch note:', err);
-      });
+    // Auto-push SGC Gold Instant Quote to the globally saved one-time Google Sheets Auto-Save URL
+    try {
+      const webhookResult = await Promise.race([
+        pushGoldLeadToSheetsWebhook(leadPayload).catch((err) => {
+          console.warn('[GoldLeadModal] Google Sheets auto-save dispatch note:', err);
+          return { success: false };
+        }),
+        new Promise((resolve) => setTimeout(() => resolve({ timedOut: true }), 450))
+      ]);
+      if (webhookResult && webhookResult.success) {
+        leadPayload.syncedToSheets = true;
+      }
+    } catch {
+      // Non-blocking: lead is always persisted to Cloud Firestore even if webhook is unconfigured
+    }
 
     const waText = encodeURIComponent(
       `*SGC GOLD CONSULTATION REQUEST*\n\n` +

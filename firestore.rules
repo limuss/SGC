@@ -1,0 +1,147 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'salafimubashirlone@gmail.com',
+          'salafiyagroupodcompanies@gmail.com',
+          'salafiyagroupofcompanies@gmail.com',
+          'muslimnazirlonekmr@gmail.com'
+        ];
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidInquiryFields(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'phone', 'businessSection', 'message',
+          'date', 'status', 'syncedToSheets', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'phone', 'email', 'businessSection', 'service',
+          'source', 'goldWeight', 'lender', 'loanAmount', 'city',
+          'location', 'notes', 'message', 'date', 'status',
+          'adminNotes', 'syncedToSheets', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 40
+        && isOptionalString(data, 'email', 160)
+        && data.businessSection in ['gold', 'catering', 'real_estate', 'general']
+        && isOptionalString(data, 'service', 160)
+        && isOptionalString(data, 'source', 100)
+        && isOptionalString(data, 'goldWeight', 40)
+        && isOptionalString(data, 'lender', 100)
+        && isOptionalString(data, 'loanAmount', 40)
+        && isOptionalString(data, 'city', 80)
+        && isOptionalString(data, 'location', 120)
+        && isOptionalString(data, 'notes', 1000)
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 3000
+        && data.date is string && data.date.size() >= 1 && data.date.size() <= 80
+        && data.status in ['new', 'contacted', 'processed', 'declined']
+        && isOptionalString(data, 'adminNotes', 2000)
+        && data.syncedToSheets is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWebhookUrl(url) {
+      return url is string
+        && url.size() <= 500
+        && (
+          url == ''
+          || url.matches('^https://script\\.google\\.com/macros/s/[a-zA-Z0-9_\\-]+/exec(\\?.*)?$')
+        );
+    }
+
+    function isValidSheetsWebhookSetting(data) {
+      return data.keys().hasAll(['webhookUrl', 'enabled', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['webhookUrl', 'enabled', 'updatedBy', 'updatedAt'])
+        && isValidWebhookUrl(data.webhookUrl)
+        && data.enabled is bool
+        && data.updatedBy is string
+        && data.updatedBy.size() >= 5
+        && data.updatedBy.size() <= 160
+        && data.updatedBy == request.auth.token.email
+        && data.updatedAt == request.time;
+    }
+
+    // Customer Leads / Inquiries Collection
+    match /inquiries/{inquiryId} {
+      // Strict PII protection: only verified SGC admins may read individual leads or list the collection
+      allow get: if isValidId(inquiryId) && isVerifiedAdmin();
+      allow list: if isVerifiedAdmin();
+
+      // Public website visitors can submit a strictly validated new inquiry
+      allow create: if isValidId(inquiryId)
+        && isValidInquiryFields(incoming())
+        && incoming().id == inquiryId
+        && incoming().status == 'new'
+        && (!('adminNotes' in incoming()) || incoming().adminNotes == '')
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Only verified SGC admins can update lead status, notes, or sheet sync flag
+      allow update: if isValidId(inquiryId)
+        && isVerifiedAdmin()
+        && isValidInquiryFields(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'adminNotes', 'syncedToSheets', 'updatedAt'
+        ]);
+
+      // Only verified SGC admins can delete leads
+      allow delete: if isValidId(inquiryId) && isVerifiedAdmin();
+    }
+
+    // Global Settings Collection (stores one-time Google Sheets Auto-Save URL)
+    match /settings/{settingId} {
+      // Public visitors can read only the sheetsWebhook config doc to dispatch auto-save rows
+      allow get: if settingId == 'sheetsWebhook';
+      allow list: if false;
+
+      allow create: if settingId == 'sheetsWebhook'
+        && isVerifiedAdmin()
+        && isValidSheetsWebhookSetting(incoming());
+
+      allow update: if settingId == 'sheetsWebhook'
+        && isVerifiedAdmin()
+        && isValidSheetsWebhookSetting(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'webhookUrl', 'enabled', 'updatedBy', 'updatedAt'
+        ]);
+
+      allow delete: if settingId == 'sheetsWebhook' && isVerifiedAdmin();
+    }
+  }
+}

@@ -16,26 +16,19 @@ import RealEstateWebsite from './components/RealEstateWebsite';
 import AboutPage from './components/AboutPage';
 import KnowledgeCenter from './components/KnowledgeCenter';
 import { 
-  saveInquiryToFirestore, 
-  auth, 
+  ADMIN_EMAILS,
+  auth,
+  isAuthorizedAdmin,
+  saveInquiryToFirestore,
   subscribeToFirestoreInquiries,
-  syncWithSupabase,
-  subscribeToSupabaseRealtime
+  deleteInquiryFromFirestore
 } from './lib/firestorePlaceholder';
-import { deleteInquiryFromSupabase } from './lib/supabaseClient';
 import { submitToFormBold } from './lib/formbold';
 import { onAuthStateChanged } from 'firebase/auth';
-import { appendInquiriesToSpreadsheet } from './lib/googleSheets';
-import { sendInquiryEmail } from './lib/gmail';
 import ToastContainer from './components/ToastContainer';
 import WhatsAppFab from './components/WhatsAppFab';
 
-export const ADMIN_EMAILS = [
-  'salafimubashirlone@gmail.com',
-  'salafiyagroupodcompanies@gmail.com',
-  'salafiyagroupofcompanies@gmail.com',
-  'muslimnazirlonekmr@gmail.com'
-];
+export { ADMIN_EMAILS };
 
 export default function App() {
   const [activeWebsite, setActiveWebsite] = useState(() => {
@@ -222,9 +215,10 @@ export default function App() {
   const contactBannerRef = useRef(null);
 
   const [currentUser, setCurrentUser] = useState(null);
+  const [isLoadingCloudInquiries, setIsLoadingCloudInquiries] = useState(false);
   const prevInquiryIdsRef = useRef(null);
 
-  // Load local cache exclusively
+  // Load visitor local cache on boot
   useEffect(() => {
     try {
       const stored = localStorage.getItem('sgc_customer_inquiries');
@@ -239,68 +233,60 @@ export default function App() {
     }
   }, []);
 
-  // Sync with Firestore in Real-time if admin is logged in
+  // Live real-time Cloud Firestore subscription strictly for verified SGC Admin Google accounts
   useEffect(() => {
-    let isMounted = true;
-    let isAdminSession = false;
     let unsubscribeSnap = null;
-    let unsubscribeSupabase = null;
+
     const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
       setCurrentUser(user);
-      if (user && ADMIN_EMAILS.includes(user.email)) {
-        isAdminSession = true;
-        // Fetch and merge Supabase inquiries initially; open realtime channel only if reachable
-        syncWithSupabase().then(() => {
-          if (isMounted && isAdminSession && !unsubscribeSupabase) {
-            unsubscribeSupabase = subscribeToSupabaseRealtime();
-          }
-        });
 
-        unsubscribeSnap = subscribeToFirestoreInquiries((liveInquiries) => {
-          // Detect and alert on new real-time inquiries/leads
-          if (prevInquiryIdsRef.current !== null && Array.isArray(liveInquiries)) {
-            const currentIds = new Set(prevInquiryIdsRef.current);
-            const newlyAdded = liveInquiries.filter(inq => inq && inq.id && !currentIds.has(inq.id));
-            
-            if (newlyAdded.length > 0) {
-              newlyAdded.forEach((newInq) => {
-                const sourceLabel = newInq.source ? ` (${newInq.source.toUpperCase()})` : '';
-                addToast(
-                  `New Lead Received!`,
-                  'success',
-                  `${newInq.name || 'A customer'} submitted an inquiry${sourceLabel}.`,
-                  8000
-                );
-              });
+      if (unsubscribeSnap) {
+        unsubscribeSnap();
+        unsubscribeSnap = null;
+      }
+
+      if (isAuthorizedAdmin(user)) {
+        setIsLoadingCloudInquiries(true);
+        unsubscribeSnap = subscribeToFirestoreInquiries(
+          (liveInquiries) => {
+            setIsLoadingCloudInquiries(false);
+
+            // Toast notification when a new lead arrives live
+            if (prevInquiryIdsRef.current !== null && Array.isArray(liveInquiries)) {
+              const currentIds = new Set(prevInquiryIdsRef.current);
+              const newlyAdded = liveInquiries.filter((inq) => inq && inq.id && !currentIds.has(inq.id));
+
+              if (newlyAdded.length > 0) {
+                newlyAdded.forEach((newInq) => {
+                  const sourceLabel = newInq.source ? ` (${newInq.source})` : '';
+                  addToast(
+                    'New Lead Received!',
+                    'success',
+                    `${newInq.name || 'A customer'} submitted an inquiry${sourceLabel}.`,
+                    8000
+                  );
+                });
+              }
             }
-          }
-          // Update tracking ref with latest IDs
-          if (Array.isArray(liveInquiries)) {
-            prevInquiryIdsRef.current = liveInquiries.map(inq => inq.id).filter(Boolean);
-          }
 
-          setInquiries(liveInquiries);
-          try {
-            localStorage.setItem('sgc_customer_inquiries', JSON.stringify(liveInquiries));
-          } catch (e) {
-            console.error('Failed to sync to local storage', e);
+            if (Array.isArray(liveInquiries)) {
+              prevInquiryIdsRef.current = liveInquiries.map((inq) => inq.id).filter(Boolean);
+              setInquiries(liveInquiries);
+              try {
+                localStorage.setItem('sgc_customer_inquiries', JSON.stringify(liveInquiries));
+              } catch (e) {
+                console.error('Failed to cache Firestore inquiries locally', e);
+              }
+            }
+          },
+          (err) => {
+            setIsLoadingCloudInquiries(false);
+            console.error('[App] Cloud Firestore snapshot error:', err);
           }
-        }, (err) => {
-          console.error('[App] Firestore snapshot error:', err);
-        });
+        );
       } else {
-        isAdminSession = false;
-        // Reset ref on signout
+        setIsLoadingCloudInquiries(false);
         prevInquiryIdsRef.current = null;
-        // If logged out, reload from local storage to revert to personal cached inquiries
-        if (unsubscribeSnap) {
-          unsubscribeSnap();
-          unsubscribeSnap = null;
-        }
-        if (unsubscribeSupabase) {
-          unsubscribeSupabase();
-          unsubscribeSupabase = null;
-        }
         try {
           const stored = localStorage.getItem('sgc_customer_inquiries');
           if (stored) {
@@ -316,14 +302,9 @@ export default function App() {
     });
 
     return () => {
-      isMounted = false;
-      isAdminSession = false;
       unsubscribeAuth();
       if (unsubscribeSnap) {
         unsubscribeSnap();
-      }
-      if (unsubscribeSupabase) {
-        unsubscribeSupabase();
       }
     };
   }, []);
@@ -487,22 +468,21 @@ export default function App() {
     }, 600);
   };
 
-  // Delete inquiries
+  // Delete inquiries from Cloud Firestore + local cache
   const handleDeleteInquiry = async (id) => {
-    const filtered = inquiries.filter(i => i.id !== id);
+    const filtered = inquiries.filter((i) => i.id !== id);
     saveInquiriesToStorage(filtered);
 
-    // Sync deletion to Supabase (non-blocking if offline)
     try {
-      await deleteInquiryFromSupabase(id);
+      await deleteInquiryFromFirestore(id);
     } catch (err) {
-      console.warn('[Sync Engine] Supabase delete skipped:', err);
+      console.error('[App] Cloud Firestore delete error:', err);
     }
 
     addToast(
       'Inquiry Deleted',
       'success',
-      'The inquiry has been removed successfully from your active sessions and Supabase.',
+      'The inquiry has been permanently removed from Cloud Firestore.',
       3500
     );
   };
@@ -720,6 +700,7 @@ export default function App() {
           inquiries={inquiries}
           onDeleteInquiry={handleDeleteInquiry}
           onUpdateInquiries={saveInquiriesToStorage}
+          isLoadingLeads={isLoadingCloudInquiries}
         />
       )}
 
