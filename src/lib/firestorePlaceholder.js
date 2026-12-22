@@ -2,6 +2,9 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
   getAuth,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
+  browserPopupRedirectResolver,
   GoogleAuthProvider,
   onAuthStateChanged,
   signOut
@@ -24,9 +27,15 @@ export const GOOGLE_SHEETS_SCOPES = [
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 export const auth = getAuth(app);
 
+// Pre-configure GoogleAuthProvider synchronously so signInWithPopup preserves the browser user-gesture token
+const googleSheetsProvider = new GoogleAuthProvider();
+GOOGLE_SHEETS_SCOPES.forEach((scope) => googleSheetsProvider.addScope(scope));
+googleSheetsProvider.setCustomParameters({ prompt: 'select_account' });
+
 // In-memory-only cache for Google Workspace OAuth access token (never stored in localStorage/sessionStorage)
 let isSigningIn = false;
 let cachedSheetsAccessToken = null;
+let redirectCheckPromise = null;
 
 // Clear cached access token automatically whenever Firebase auth signs out
 onAuthStateChanged(auth, (user) => {
@@ -36,44 +45,115 @@ onAuthStateChanged(auth, (user) => {
 });
 
 /**
+ * Capture any pending OAuth token if the user returned from a top-level redirect sign-in.
+ */
+function ensureRedirectResultChecked() {
+  if (!redirectCheckPromise) {
+    redirectCheckPromise = getRedirectResult(auth, browserPopupRedirectResolver)
+      .then((result) => {
+        if (result) {
+          const credential = GoogleAuthProvider.credentialFromResult(result);
+          if (credential?.accessToken) {
+            cachedSheetsAccessToken = credential.accessToken;
+          }
+          return result;
+        }
+        return null;
+      })
+      .catch((err) => {
+        console.warn('[GoogleAuth] Redirect check skipped:', err?.code || err?.message);
+        return null;
+      });
+  }
+  return redirectCheckPromise;
+}
+
+/**
  * Initialize Workspace auth listener for Google Sheets Hub.
  * Calls onAuthSuccess only when both user and in-memory access token are available.
  */
 export function initGoogleSheetsAuth(onAuthSuccess, onAuthFailure) {
-  return onAuthStateChanged(auth, (user) => {
-    if (user) {
-      if (cachedSheetsAccessToken) {
-        if (onAuthSuccess) onAuthSuccess(user, cachedSheetsAccessToken);
-      } else if (!isSigningIn) {
+  let active = true;
+  let unsubscribe = () => {};
+
+  ensureRedirectResultChecked().finally(() => {
+    if (!active) return;
+    unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (user) {
+        if (cachedSheetsAccessToken) {
+          if (onAuthSuccess) onAuthSuccess(user, cachedSheetsAccessToken);
+        } else if (!isSigningIn) {
+          cachedSheetsAccessToken = null;
+          if (onAuthFailure) onAuthFailure();
+        }
+      } else {
         cachedSheetsAccessToken = null;
         if (onAuthFailure) onAuthFailure();
       }
-    } else {
-      cachedSheetsAccessToken = null;
-      if (onAuthFailure) onAuthFailure();
-    }
+    });
   });
+
+  return () => {
+    active = false;
+    unsubscribe();
+  };
 }
 
 /**
  * Sign in with Google requesting Google Sheets scope and cache the OAuth access token in memory.
  */
 export async function signInWithGoogleSheets() {
-  const provider = new GoogleAuthProvider();
-  GOOGLE_SHEETS_SCOPES.forEach((scope) => provider.addScope(scope));
-
   try {
     isSigningIn = true;
-    const result = await signInWithPopup(auth, provider);
+    const result = await signInWithPopup(auth, googleSheetsProvider, browserPopupRedirectResolver);
     const credential = GoogleAuthProvider.credentialFromResult(result);
     if (!credential?.accessToken) {
-      throw new Error('Could not obtain Google Sheets access token from sign-in.');
+      throw new Error('Google Sign-In completed, but Google Sheets permission was not granted. Please check the Sheets permission box and try again.');
     }
     cachedSheetsAccessToken = credential.accessToken;
     return { user: result.user, accessToken: cachedSheetsAccessToken };
+  } catch (err) {
+    // If popup is blocked AND we are in a top-level tab (not an iframe), fall back to full-page redirect
+    const isInIframe = typeof window !== 'undefined' && window.self !== window.top;
+    if (err?.code === 'auth/popup-blocked' && !isInIframe) {
+      await signInWithRedirect(auth, googleSheetsProvider, browserPopupRedirectResolver);
+      return null;
+    }
+    throw err;
   } finally {
     isSigningIn = false;
   }
+}
+
+/**
+ * Translate Firebase Auth error codes into clear, actionable guidance.
+ */
+export function formatGoogleAuthError(err) {
+  const code = err?.code || '';
+  const isInIframe = typeof window !== 'undefined' && window.self !== window.top;
+
+  if (code === 'auth/popup-blocked') {
+    return isInIframe
+      ? 'Your browser blocked the Google Sign-In popup inside the preview frame. Click "Open in New Tab" below, or allow pop-ups in your browser address bar and try again.'
+      : 'Your browser blocked the Google Sign-In popup. Please allow pop-ups for this site in your browser address bar and click Sign in with Google again.';
+  }
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+    return 'The Google Sign-In window was closed before completing sign-in. If Google shows "Google hasn\'t verified this app", click Advanced → Continue, and make sure you sign in with your authorized Google account.';
+  }
+  if (code === 'auth/unauthorized-domain') {
+    const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+    return `Google Sign-In is not authorized on "${host}". Open the app from your primary AI Studio preview URL or add this domain under Firebase Authentication → Authorized domains.`;
+  }
+  if (code === 'auth/operation-not-supported-in-this-environment') {
+    return 'Browser privacy settings blocked sign-in inside this embedded frame. Click "Open in New Tab" below to sign in with Google directly.';
+  }
+  if (code === 'auth/network-request-failed') {
+    return 'Network error while contacting Google Sign-In. Please check your internet connection or disable strict tracker blockers for this site.';
+  }
+
+  return err?.message
+    ? `Google Sign-In failed (${code || 'error'}): ${err.message}`
+    : 'Google Sign-In could not be completed. Please try opening the app in a new browser tab and signing in again.';
 }
 
 /**
@@ -275,8 +355,8 @@ export function subscribeToSupabaseRealtime() {
 
 // 4. Google Login for Admin Portal (uses real Firebase Auth + Sheets scope)
 export async function loginWithGoogle() {
-  const { user } = await signInWithGoogleSheets();
-  return user;
+  const result = await signInWithGoogleSheets();
+  return result ? result.user : null;
 }
 
 // 5. Logout (clears in-memory OAuth access token and signs out of Firebase Auth)

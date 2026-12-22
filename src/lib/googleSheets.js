@@ -502,6 +502,7 @@ export async function pushGoldLeadToSheetsWebhook(leadData, overrideUrl) {
   try {
     const res = await fetch(webhookUrl, {
       method: 'POST',
+      keepalive: true,
       headers: {
         'Content-Type': 'text/plain;charset=utf-8'
       },
@@ -525,6 +526,7 @@ export async function pushGoldLeadToSheetsWebhook(leadData, overrideUrl) {
       await fetch(webhookUrl, {
         method: 'POST',
         mode: 'no-cors',
+        keepalive: true,
         headers: {
           'Content-Type': 'text/plain;charset=utf-8'
         },

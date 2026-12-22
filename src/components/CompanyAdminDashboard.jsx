@@ -7,7 +7,7 @@ import {
   CheckCheck, AlertCircle, LogIn, LogOut, RotateCw, Settings
 } from 'lucide-react';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
-import { auth, loginWithGoogle, logoutUser, updateInquiryInFirestore } from '../lib/firestorePlaceholder';
+import { auth, loginWithGoogle, logoutUser, updateInquiryInFirestore, formatGoogleAuthError } from '../lib/firestorePlaceholder';
 import { onAuthStateChanged } from 'firebase/auth';
 import { getFormBoldFormId, setFormBoldFormId, testFormBoldEndpoint } from '../lib/formbold';
 import { isInstantGoldQuoteLead } from '../lib/googleSheets';
@@ -63,12 +63,13 @@ export default function CompanyAdminDashboard({
     setLoginError('');
     try {
       const user = await loginWithGoogle();
+      if (!user) return;
       if (!ADMIN_EMAILS.includes(user.email)) {
         await logoutUser();
-        setLoginError('Unauthorized Google account. Access is restricted to authorized administrator emails.');
+        setLoginError(`Unauthorized Google account (${user.email}). Please sign in with an authorized administrator email.`);
       }
     } catch (err) {
-      setLoginError('Google Sign In failed. Please try again.');
+      setLoginError(formatGoogleAuthError(err));
     }
   };
 
